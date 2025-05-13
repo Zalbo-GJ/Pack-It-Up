@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "pack-it-up",
+    "name": "Pack It Up",
     "slug": "pack-it-up",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
@@ -20,6 +20,19 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {}
+      ],
+      "expo-font"
+    ],
+    "scheme": "packitup",
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
