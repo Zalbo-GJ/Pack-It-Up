@@ -1,0 +1,89 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+
+import { CardButton, EmojiBadge, IconButton, ScreenHeader, T, Tappable } from '@/components/ui';
+import { useStore } from '@/lib/store';
+import { font, radius, space, useColors } from '@/lib/theme';
+import type { Bundle } from '@/lib/types';
+
+export default function BundlesScreen() {
+  const c = useColors();
+  const { state, createBundle } = useStore();
+
+  const onNew = () => {
+    const bundle = createBundle('New bundle', '📦');
+    router.push({ pathname: '/bundle/[id]', params: { id: bundle.id, isNew: '1' } });
+  };
+
+  const itemCount = state.bundles.reduce((n, b) => n + b.items.length, 0);
+
+  return (
+    <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScreenHeader
+        subtitle={`${state.bundles.length} kits · ${itemCount} items`}
+        title="Bundles"
+        right={<IconButton icon="add" label="New bundle" filled onPress={onNew} />}
+      />
+      <View style={styles.grid}>
+        {state.bundles.map((bundle, i) => (
+          <Animated.View key={bundle.id} entering={FadeInDown.delay(i * 40).duration(350)} style={styles.cell}>
+            <BundleTile bundle={bundle} />
+          </Animated.View>
+        ))}
+        <Animated.View entering={FadeInDown.delay(state.bundles.length * 40).duration(350)} style={styles.cell}>
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel="New bundle"
+            onPress={onNew}
+            style={[styles.tile, styles.newTile, { borderColor: c.primary }]}
+          >
+            <View style={[styles.newIcon, { backgroundColor: c.primarySoft }]}>
+              <Ionicons name="add" size={26} color={c.primaryInk} />
+            </View>
+            <T variant="body" tone="primary" style={{ fontFamily: font.semibold }}>
+              New bundle
+            </T>
+          </Tappable>
+        </Animated.View>
+      </View>
+    </ScrollView>
+  );
+}
+
+function BundleTile({ bundle }: { bundle: Bundle }) {
+  const c = useColors();
+  return (
+    <CardButton
+      onPress={() => router.push({ pathname: '/bundle/[id]', params: { id: bundle.id } })}
+      style={[styles.tile, { justifyContent: 'space-between' }]}
+    >
+      <View style={styles.tileTop}>
+        <EmojiBadge emoji={bundle.emoji} size={50} bg={c.primarySoft} />
+        <T variant="caption" tone="muted" style={{ fontFamily: font.semibold }}>
+          {bundle.items.length} items
+        </T>
+      </View>
+      <View style={{ gap: 2 }}>
+        {/* Two lines tall even for short names, so every tile lines up. */}
+        <T variant="heading" numberOfLines={2} style={{ minHeight: 44, textAlignVertical: 'bottom' }}>
+          {bundle.name}
+        </T>
+        <T variant="caption" tone="muted" numberOfLines={2}>
+          {bundle.items.length === 0 ? 'Tap to add items' : bundle.items.map((i) => i.name).join(' · ')}
+        </T>
+      </View>
+    </CardButton>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: 48 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: space.md },
+  cell: { width: '50%', padding: space.sm },
+  tile: { borderRadius: radius.lg, padding: space.lg, minHeight: 184, gap: space.md },
+  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  newTile: { borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  newIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+});
