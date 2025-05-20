@@ -132,3 +132,82 @@ export default function HomeScreen() {
     </ScrollView>
   );
 }
+
+/**
+ * The trip you're packing for right now, drawn as a little sunset: a dusk
+ * card with the countdown inside an orange sun and a coral halo behind it.
+ * Solid colors only.
+ */
+function NextTripCard({ trip }: { trip: Trip }) {
+  const c = useColors();
+  const { state } = useStore();
+  const { done, total } = packedProgress(trip, state.bundles);
+  const daysLeft = daysBetween(today(), trip.startDate);
+  const complete = total > 0 && done === total;
+
+  return (
+    <Tappable onPress={() => openTrip(trip)} scaleTo={0.98} style={[styles.hero, { backgroundColor: c.dusk }]}>
+      <View style={styles.heroTop}>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <View style={styles.kicker}>
+            <View style={[styles.kickerDot, { backgroundColor: c.accent }]} />
+            <T variant="label" style={{ color: c.accent }}>
+              {complete ? 'Next trip · ready' : 'Next trip'}
+            </T>
+          </View>
+          <T variant="title" style={{ color: c.duskInk, fontSize: 26, lineHeight: 32 }} numberOfLines={2}>
+            {trip.name}
+          </T>
+          <T variant="caption" style={{ color: c.duskMuted }}>
+            {formatDay(trip.startDate)} → {formatDay(trip.endDate)}
+          </T>
+          <T variant="caption" style={{ color: c.duskMuted }}>
+            {tripLength(trip.startDate, trip.endDate)} days · {trip.bundleIds.length} bundles
+          </T>
+        </View>
+
+        <View style={styles.sunWrap} pointerEvents="none">
+          <View style={[styles.halo, styles.haloOuter, { backgroundColor: c.secondary }]} />
+          <View style={[styles.halo, styles.haloInner, { backgroundColor: c.secondary }]} />
+          <View style={[styles.sun, { backgroundColor: c.primary }]}>
+            {daysLeft > 0 ? (
+              <>
+                <T variant="metric" style={{ color: c.dusk, fontSize: 34, lineHeight: 36 }}>
+                  {daysLeft}
+                </T>
+                <T variant="label" style={{ color: c.dusk, fontSize: 10 }}>
+                  {daysLeft === 1 ? 'day' : 'days'}
+                </T>
+              </>
+            ) : (
+              <T variant="label" style={{ color: c.dusk, textAlign: 'center' }}>
+                {daysLeft === 0 ? 'Today' : 'On trip'}
+              </T>
+            )}
+          </View>
+        </View>
+      </View>
+
+      <View style={{ gap: space.md }}>
+        <ProgressBar
+          done={done}
+          total={total}
+          height={8}
+          trackColor={c.duskTrack}
+          fillColor={complete ? c.accent : c.primary}
+        />
+        <View style={styles.heroBottom}>
+          <T variant="caption" style={{ color: c.duskInk, fontFamily: font.semibold }}>
+            {complete ? 'Everything packed ✓' : `${done} of ${total} packed`}
+          </T>
+          <View style={[styles.heroCta, { backgroundColor: c.primary }]}>
+            <T variant="caption" style={{ color: c.onPrimary, fontFamily: font.bold }}>
+              Open checklist
+            </T>
+            <Ionicons name="arrow-forward" size={15} color={c.onPrimary} />
+          </View>
+        </View>
+      </View>
+    </Tappable>
+  );
+}
