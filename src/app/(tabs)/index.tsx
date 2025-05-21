@@ -211,3 +211,28 @@ function NextTripCard({ trip }: { trip: Trip }) {
     </Tappable>
   );
 }
+
+/** Shown from the day before departure while daily-use items are still unpacked. */
+function LastMinuteAlert({ trip }: { trip: Trip }) {
+  const c = useColors();
+  const { state } = useStore();
+  if (daysBetween(today(), trip.startDate) > 1) return null;
+  const pending = buildChecklist(trip, state.bundles).filter((e) => e.lastMinute && !trip.packed[e.key]);
+  if (pending.length === 0) return null;
+
+  return (
+    <Animated.View entering={FadeInDown} style={[styles.alert, { backgroundColor: c.secondarySoft }]}>
+      <View style={[styles.alertIcon, { backgroundColor: c.secondary }]}>
+        <Ionicons name="alarm" size={18} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T variant="heading" tone="secondary" style={{ fontSize: 15 }}>
+          Don’t forget before you leave
+        </T>
+        <T variant="caption" tone="text">
+          {pending.map((e) => e.name).join(', ')}
+        </T>
+      </View>
+    </Animated.View>
+  );
+}
