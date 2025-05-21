@@ -198,3 +198,15 @@ export default function BundleScreen() {
     </ScrollView>
   );
 }
+
+function Legend({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
+      <Ionicons name={icon} size={16} color={c.primaryInk} style={{ marginTop: 1 }} />
+      <T variant="caption" tone="muted" style={{ flex: 1 }}>
+        {text}
+      </T>
+    </View>
+  );
+}
