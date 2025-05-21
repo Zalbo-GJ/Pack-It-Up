@@ -236,3 +236,92 @@ function LastMinuteAlert({ trip }: { trip: Trip }) {
     </Animated.View>
   );
 }
+
+/** The next few unpacked items — tick them off without opening the trip. */
+function PackNext({ trip }: { trip: Trip }) {
+  const c = useColors();
+  const { state, togglePacked } = useStore();
+  const entries = buildChecklist(trip, state.bundles);
+  const remaining = entries
+    .filter((e) => !trip.packed[e.key])
+    .sort((a, b) => Number(a.lastMinute) - Number(b.lastMinute));
+  const shown = remaining.slice(0, PACK_NEXT_COUNT);
+
+  return (
+    <Card style={{ paddingVertical: space.sm }}>
+      <SectionHeader
+        title="Pack next"
+        action={remaining.length > PACK_NEXT_COUNT ? `All ${remaining.length}` : 'Checklist'}
+        onAction={() => openTrip(trip)}
+      />
+      {shown.length === 0 ? (
+        <View style={styles.allDone}>
+          <Ionicons name="checkmark-circle" size={22} color={c.accentInk} />
+          <T variant="body" tone="accent">
+            All packed — enjoy the trip!
+          </T>
+        </View>
+      ) : (
+        <View style={{ marginTop: space.xs }}>
+          {shown.map((e, i) => (
+            <Animated.View
+              key={e.key}
+              entering={FadeIn.duration(250)}
+              exiting={FadeOut.duration(150)}
+              layout={LinearTransition.duration(220)}
+            >
+              <CheckRow
+                label={e.name}
+                detail={e.lastMinute ? 'Pack right before you leave' : e.sources[0]}
+                badge={e.quantity > 1 ? `×${e.quantity}` : undefined}
+                checked={false}
+                onToggle={() => togglePacked(trip.id, e.key)}
+                last={i === shown.length - 1}
+              />
+            </Animated.View>
+          ))}
+        </View>
+      )}
+    </Card>
+  );
+}
+
+/** Today's "before you head out" items as tap-to-tick chips. */
+function TodayCheck() {
+  const c = useColors();
+  const { state, toggleDailyChecked } = useStore();
+  const { daily } = state;
+  const bundle = state.bundles.find((b) => b.id === daily.bundleId);
+  if (!bundle || bundle.items.length === 0) return null;
+
+  const checked = daily.checkedOn === today() ? daily.checked : {};
+  const done = bundle.items.filter((i) => checked[itemKey(i.name)]).length;
+
+  return (
+    <Card style={{ gap: space.md }}>
+      <View style={styles.todayHead}>
+        <EmojiBadge emoji={bundle.emoji} size={40} />
+        <View style={{ flex: 1 }}>
+          <T variant="heading">Before you head out</T>
+          <T variant="caption" tone="muted">
+            {done === bundle.items.length ? 'All set for today ✓' : `${done} of ${bundle.items.length} today`}
+          </T>
+        </View>
+        <Pressable hitSlop={8} onPress={() => router.navigate('/daily')}>
+          <Ionicons name="settings-outline" size={20} color={c.muted} />
+        </Pressable>
+      </View>
+      <ProgressBar done={done} total={bundle.items.length} height={6} />
+      <View style={styles.chips}>
+        {bundle.items.map((item) => (
+          <Chip
+            key={item.id}
+            label={item.name}
+            selected={!!checked[itemKey(item.name)]}
+            onPress={() => toggleDailyChecked(itemKey(item.name))}
+          />
+        ))}
+      </View>
+    </Card>
+  );
+}
