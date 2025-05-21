@@ -377,3 +377,66 @@ function Reminders() {
     </Card>
   );
 }
+
+function TripRow({ trip, dim }: { trip: Trip; dim?: boolean }) {
+  const c = useColors();
+  const { state } = useStore();
+  const { done, total } = packedProgress(trip, state.bundles);
+  const emoji = state.bundles.find((b) => b.id === trip.bundleIds[0])?.emoji ?? '🧳';
+
+  return (
+    <CardButton onPress={() => openTrip(trip)} style={[styles.row, dim && { opacity: 0.6 }]}>
+      <EmojiBadge emoji={emoji} size={44} />
+      <View style={{ flex: 1, gap: 6 }}>
+        <View style={styles.rowTop}>
+          <T variant="heading" numberOfLines={1} style={{ flex: 1 }}>
+            {trip.name}
+          </T>
+          <T variant="caption" tone="primary" style={{ fontFamily: font.semibold }}>
+            {dim ? formatDay(trip.startDate) : countdownLabel(trip.startDate)}
+          </T>
+        </View>
+        <ProgressBar done={done} total={total} height={6} />
+        <T variant="caption" tone="muted">
+          {done}/{total} packed · {trip.bundleIds.length} bundles
+        </T>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={c.faint} />
+    </CardButton>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: 48 },
+  body: { paddingHorizontal: space.xl, gap: space.lg },
+  hero: { borderRadius: radius.xl, padding: space.xl, gap: space.xl, overflow: 'hidden' },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  kicker: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  kickerDot: { width: 6, height: 6, borderRadius: 3 },
+  sunWrap: { width: 92, height: 92, alignItems: 'center', justifyContent: 'center' },
+  halo: { position: 'absolute', borderRadius: 999 },
+  haloOuter: { width: 168, height: 168, opacity: 0.12 },
+  haloInner: { width: 124, height: 124, opacity: 0.28 },
+  sun: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
+  heroBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heroCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: radius.pill,
+    paddingVertical: space.sm,
+    paddingHorizontal: 14,
+  },
+  alert: { flexDirection: 'row', gap: space.md, padding: space.lg, borderRadius: radius.lg, alignItems: 'center' },
+  alertIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  allDone: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.lg },
+  todayHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  quickRow: { flexDirection: 'row', gap: space.md },
+  quick: { flex: 1, alignItems: 'center', gap: space.sm, paddingVertical: space.lg, paddingHorizontal: space.sm },
+  quickIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  reminder: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 6 },
+  reminderIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+});
