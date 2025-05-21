@@ -210,3 +210,35 @@ function Legend({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: st
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: 64 },
+  body: { paddingHorizontal: space.xl, gap: space.lg },
+  hero: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxl },
+  heroWell: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  nameInput: { textAlign: 'center', minWidth: 220, paddingVertical: space.xs },
+  emojis: { gap: space.md, padding: space.sm },
+  emojiBtn: { width: 52, height: 52, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  bullet: { width: 6, height: 6, borderRadius: 3 },
+  itemName: { flex: 1, paddingVertical: space.sm },
+  qty: { borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6, minWidth: 52, alignItems: 'center' },
+  iconBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    marginTop: space.md,
+    marginBottom: space.sm,
+  },
+  addBtn: { borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6 },
+  legend: { gap: space.md, padding: space.lg, borderRadius: radius.md },
+});
