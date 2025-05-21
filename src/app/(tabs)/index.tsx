@@ -325,3 +325,55 @@ function TodayCheck() {
     </Card>
   );
 }
+
+function QuickAction({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <CardButton accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.quick}>
+      <View style={[styles.quickIcon, { backgroundColor: c.primarySoft }]}>
+        <Ionicons name={icon} size={20} color={c.primaryInk} />
+      </View>
+      <T variant="caption" style={{ fontFamily: font.semibold }} numberOfLines={1}>
+        {label}
+      </T>
+    </CardButton>
+  );
+}
+
+function Reminders() {
+  const c = useColors();
+  const { state } = useStore();
+  const list = upcomingReminders(state, 3);
+
+  return (
+    <Card style={{ gap: space.sm }}>
+      <SectionHeader title="Upcoming reminders" />
+      {list.length === 0 ? (
+        <T variant="caption" tone="muted">
+          Nothing scheduled. Turn on reminders when you plan a trip, or set a daily check.
+        </T>
+      ) : (
+        list.map((r) => (
+          <Pressable
+            key={r.key}
+            disabled={!r.tripId}
+            onPress={() => r.tripId && router.push({ pathname: '/trip/[id]', params: { id: r.tripId } })}
+            style={styles.reminder}
+          >
+            <View style={[styles.reminderIcon, { backgroundColor: c.secondarySoft }]}>
+              <Ionicons name={r.kind === 'daily' ? 'sunny-outline' : 'notifications-outline'} size={16} color={c.secondaryInk} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T variant="body" style={{ fontSize: 15 }} numberOfLines={1}>
+                {r.title}
+              </T>
+              <T variant="caption" tone="muted">
+                {formatDay(toDayString(r.at))} · {formatTime(r.at.getHours(), r.at.getMinutes())}
+              </T>
+            </View>
+          </Pressable>
+        ))
+      )}
+    </Card>
+  );
+}
