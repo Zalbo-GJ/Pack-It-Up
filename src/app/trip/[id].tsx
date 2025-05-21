@@ -1,0 +1,192 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
+
+import { Confetti } from '@/components/Confetti';
+import {
+  Button,
+  Card,
+  CheckRow,
+  EmojiBadge,
+  EmptyState,
+  IconButton,
+  ProgressBar,
+  ProgressRing,
+  ScreenHeader,
+  Segment,
+  T,
+} from '@/components/ui';
+import { buildChecklist, type ChecklistEntry } from '@/lib/checklist';
+import { confirmDestructive } from '@/lib/confirm';
+import { countdownLabel, formatDay, tripLength } from '@/lib/dates';
+import { haptics } from '@/lib/haptics';
+import { useStore } from '@/lib/store';
+import { space, useColors } from '@/lib/theme';
+
+type Group = { id: string; title: string; emoji: string; entries: ChecklistEntry[] };
+
+export default function TripChecklistScreen() {
+  const c = useColors();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { state, togglePacked, resetPacked, deleteTrip } = useStore();
+  const trip = state.trips.find((t) => t.id === id);
+  const [hidePacked, setHidePacked] = useState(false);
+  const [burst, setBurst] = useState(0);
+
+  const entries = trip ? buildChecklist(trip, state.bundles) : [];
+  const done = trip ? entries.filter((e) => trip.packed[e.key]).length : 0;
+  const complete = entries.length > 0 && done === entries.length;
+
+  // Celebrate the moment the last item gets ticked (not when opening a finished list).
+  const wasComplete = useRef(complete);
+  useEffect(() => {
+    if (complete && !wasComplete.current) {
+      haptics.success();
+      setBurst((b) => b + 1);
+    }
+    wasComplete.current = complete;
+  }, [complete]);
+
+  if (!trip) {
+    return (
+      <View style={{ flex: 1 }}>
+        <ScreenHeader back="back" title="Not found" />
+        <EmptyState emoji="🤷" title="Trip not found" body="It may have been deleted." />
+      </View>
+    );
+  }
+
+  // One group per bundle, plus last-minute items gathered at the end.
+  const groups: Group[] = [];
+  for (const bundleId of trip.bundleIds) {
+    const bundle = state.bundles.find((b) => b.id === bundleId);
+    if (!bundle) continue;
+    const items = entries.filter((e) => e.bundleId === bundleId && !e.lastMinute);
+    if (items.length) groups.push({ id: bundle.id, title: bundle.name, emoji: bundle.emoji, entries: items });
+  }
+  const lastMinute = entries.filter((e) => e.lastMinute);
+  if (lastMinute.length) {
+    groups.push({ id: 'last-minute', title: 'Right before you leave', emoji: '⏰', entries: lastMinute });
+  }
+
+  const onDelete = () =>
+    confirmDestructive(`Delete “${trip.name}”?`, 'Its reminders will be cancelled.', () => {
+      deleteTrip(trip.id);
+      router.back();
+    });
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScreenHeader
+          back="back"
+          subtitle={`${tripLength(trip.startDate, trip.endDate)} days · leaving ${countdownLabel(trip.startDate)}`}
+          title={trip.name}
+          right={
+            <IconButton
+              icon="create-outline"
+              label="Edit trip"
+              onPress={() => router.push({ pathname: '/trip/edit', params: { id: trip.id } })}
+            />
+          }
+        />
+
+        <View style={styles.body}>
+          <Animated.View entering={FadeInDown.duration(400)}>
+            <Card style={styles.summary}>
+              <ProgressRing done={done} total={entries.length} size={104} />
+              <View style={{ flex: 1, gap: space.xs }}>
+                <T variant="label" tone={complete ? 'accent' : 'primary'}>
+                  {complete ? 'Ready to go' : 'Packing'}
+                </T>
+                <T variant="title">
+                  {complete ? 'All packed' : `${entries.length - done} to go`}
+                </T>
+                <T variant="caption" tone="muted">
+                  {formatDay(trip.startDate)} → {formatDay(trip.endDate)}
+                </T>
+              </View>
+            </Card>
+          </Animated.View>
+
+          {entries.length === 0 ? (
+            <EmptyState emoji="📭" title="Nothing to pack" body="The bundles on this trip have no items yet." />
+          ) : (
+            <>
+              <Segment
+                options={['All items', 'Still to pack']}
+                value={hidePacked ? 1 : 0}
+                onChange={(i) => setHidePacked(i === 1)}
+              />
+
+              {groups.map((group, gi) => {
+                const visible = hidePacked ? group.entries.filter((e) => !trip.packed[e.key]) : group.entries;
+                const groupDone = group.entries.filter((e) => trip.packed[e.key]).length;
+                const groupComplete = groupDone === group.entries.length;
+                return (
+                  <Animated.View
+                    key={group.id}
+                    entering={FadeInDown.delay(80 + gi * 60).duration(400)}
+                    layout={LinearTransition.springify().damping(18)}
+                  >
+                    <Card style={{ gap: space.md, paddingBottom: space.xs }}>
+                      <View style={styles.groupHeader}>
+                        <EmojiBadge emoji={group.emoji} size={44} />
+                        <View style={{ flex: 1 }}>
+                          <T variant="heading">{group.title}</T>
+                          <T variant="caption" tone="muted">
+                            {groupDone} of {group.entries.length} packed
+                          </T>
+                        </View>
+                        {groupComplete && (
+                          <Animated.View entering={ZoomIn.springify()}>
+                            <Ionicons name="checkmark-circle" size={26} color={c.accent} />
+                          </Animated.View>
+                        )}
+                      </View>
+                      <ProgressBar done={groupDone} total={group.entries.length} />
+                      <View>
+                        {visible.map((e, i) => (
+                          <Animated.View
+                            key={e.key}
+                            entering={FadeIn.duration(200)}
+                            exiting={FadeOut.duration(200)}
+                            layout={LinearTransition.duration(220)}
+                          >
+                            <CheckRow
+                              label={e.name}
+                              detail={e.sources.length > 1 ? `Also in ${e.sources.slice(1).join(', ')}` : undefined}
+                              badge={e.quantity > 1 ? `×${e.quantity}` : undefined}
+                              checked={!!trip.packed[e.key]}
+                              onToggle={() => togglePacked(trip.id, e.key)}
+                              last={i === visible.length - 1}
+                            />
+                          </Animated.View>
+                        ))}
+                        {visible.length === 0 && (
+                          <T variant="caption" tone="accent" style={{ paddingVertical: space.md }}>
+                            ✓ Everything here is packed
+                          </T>
+                        )}
+                      </View>
+                    </Card>
+                  </Animated.View>
+                );
+              })}
+            </>
+          )}
+
+          <View style={{ gap: space.md, marginTop: space.md }}>
+            {done > 0 && (
+              <Button title="Unpack all for the trip home" variant="secondary" icon="refresh" onPress={() => resetPacked(trip.id)} />
+            )}
+            <Button title="Delete trip" variant="danger" icon="trash-outline" onPress={onDelete} />
+          </View>
+        </View>
+      </ScrollView>
+      <Confetti burst={burst} />
+    </View>
+  );
+}
