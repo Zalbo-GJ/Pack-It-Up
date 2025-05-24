@@ -190,3 +190,10 @@ export default function TripChecklistScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: 64 },
+  body: { paddingHorizontal: space.xl, gap: space.lg },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
+  groupHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+});
