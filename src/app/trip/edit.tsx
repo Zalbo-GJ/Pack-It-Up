@@ -128,3 +128,18 @@ export default function EditTripScreen() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: 64 },
+  body: { paddingHorizontal: space.xl, gap: space.lg },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  divider: { height: StyleSheet.hairlineWidth },
+  lengthPill: {
+    alignSelf: 'flex-start',
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: 6,
+    marginTop: space.sm,
+    marginBottom: space.sm,
+  },
+});
