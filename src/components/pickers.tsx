@@ -82,3 +82,70 @@ function PickerField({
     </View>
   );
 }
+
+export function DateField({
+  label,
+  value,
+  onChange,
+  minimum,
+}: {
+  label: string;
+  value: string;
+  onChange: (day: string) => void;
+  minimum?: string;
+}) {
+  return (
+    <PickerField
+      label={label}
+      mode="date"
+      display={formatDay(value)}
+      value={parseDay(value)}
+      webValue={value}
+      minimumDate={minimum ? parseDay(minimum) : undefined}
+      onChange={(d) => onChange(toDayString(d))}
+      onWebChange={onChange}
+    />
+  );
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export function TimeField({
+  label,
+  hour,
+  minute,
+  onChange,
+}: {
+  label: string;
+  hour: number;
+  minute: number;
+  onChange: (hour: number, minute: number) => void;
+}) {
+  const value = new Date();
+  value.setHours(hour, minute, 0, 0);
+  return (
+    <PickerField
+      label={label}
+      mode="time"
+      display={formatTime(hour, minute)}
+      value={value}
+      webValue={`${pad(hour)}:${pad(minute)}`}
+      onChange={(d) => onChange(d.getHours(), d.getMinutes())}
+      onWebChange={(v) => {
+        const [h, m] = v.split(':').map(Number);
+        onChange(h, m);
+      }}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: space.sm,
+    gap: space.md,
+  },
+  pill: { borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 10 },
+});
