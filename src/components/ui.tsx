@@ -406,3 +406,35 @@ export function CheckRow({
     </Pressable>
   );
 }
+
+// ─── Progress ────────────────────────────────────────────────────────────────
+
+/** Track with a solid fill — primary while in progress, accent when done. */
+export function ProgressBar({
+  done,
+  total,
+  height = 8,
+  trackColor,
+  fillColor,
+}: {
+  done: number;
+  total: number;
+  height?: number;
+  trackColor?: string;
+  fillColor?: string;
+}) {
+  const c = useColors();
+  const pct = useSharedValue(0);
+  const complete = total > 0 && done === total;
+  useEffect(() => {
+    pct.value = withTiming(total === 0 ? 0 : done / total, { duration: 600, easing: Easing.out(Easing.cubic) });
+  }, [done, total, pct]);
+  const fill = useAnimatedStyle(() => ({ width: `${pct.value * 100}%` }));
+  return (
+    <View style={[styles.track, { height, backgroundColor: trackColor ?? c.surfaceAlt }]}>
+      <Animated.View
+        style={[styles.fill, { backgroundColor: fillColor ?? (complete ? c.accent : c.primary) }, fill]}
+      />
+    </View>
+  );
+}
