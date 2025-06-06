@@ -573,3 +573,77 @@ export function FloatingEmoji({ emoji, size = 48 }: { emoji: string; size?: numb
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return <Animated.Text style={[{ fontSize: size }, style]}>{emoji}</Animated.Text>;
 }
+
+/** Emoji on a soft tile — the icon style for bundles everywhere. */
+export function EmojiBadge({ emoji, size = 44, bg }: { emoji: string; size?: number; bg?: string }) {
+  const c = useColors();
+  return (
+    <View style={[{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: bg ?? c.surfaceAlt }, styles.center]}>
+      <Text style={{ fontSize: size * 0.5 }}>{emoji}</Text>
+    </View>
+  );
+}
+
+export function EmptyState({ emoji, title, body }: { emoji: string; title: string; body: string }) {
+  const c = useColors();
+  return (
+    <View style={styles.empty}>
+      <View style={[styles.emptyDisc, { backgroundColor: c.primarySoft }, styles.center]}>
+        <FloatingEmoji emoji={emoji} />
+      </View>
+      <T variant="title" style={{ textAlign: 'center' }}>
+        {title}
+      </T>
+      <T variant="body" tone="muted" style={{ textAlign: 'center', fontFamily: font.regular }}>
+        {body}
+      </T>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { alignItems: 'center', justifyContent: 'center' },
+  card: { borderRadius: radius.lg, padding: space.lg },
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    borderRadius: radius.md,
+    paddingVertical: 15,
+    paddingHorizontal: space.xl,
+    minHeight: 52,
+  },
+  buttonCompact: { paddingVertical: 10, paddingHorizontal: space.lg, minHeight: 42 },
+  field: { borderRadius: radius.md, paddingHorizontal: space.lg, borderWidth: 1.5 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+  },
+  toggleTrack: { width: 52, height: 30, borderRadius: 15, justifyContent: 'center' },
+  toggleKnob: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' },
+  segment: { flexDirection: 'row', borderRadius: radius.md, padding: 4 },
+  segmentThumb: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: radius.sm },
+  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 10 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 13 },
+  badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  track: { borderRadius: radius.pill, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: radius.pill },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: space.md,
+  },
+  sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  header: { paddingHorizontal: space.xl, paddingBottom: space.lg },
+  headerBar: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  headerTitleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
+  empty: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl, paddingHorizontal: space.xl },
+  emptyDisc: { width: 104, height: 104, borderRadius: 52, marginBottom: space.sm },
+});
