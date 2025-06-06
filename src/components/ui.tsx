@@ -158,3 +158,70 @@ export function Button({
     </Tappable>
   );
 }
+
+/** Round icon button (back, close, edit, add…). */
+export function IconButton({
+  icon,
+  onPress,
+  label,
+  filled,
+  size = 42,
+}: {
+  icon: IconName;
+  onPress: () => void;
+  label: string;
+  filled?: boolean;
+  size?: number;
+}) {
+  const c = useColors();
+  return (
+    <Tappable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      scaleTo={0.9}
+      onPress={onPress}
+      style={[
+        styles.center,
+        { width: size, height: size, borderRadius: size / 2 },
+        filled ? { backgroundColor: c.primary } : elevated(c),
+      ]}
+    >
+      <Ionicons name={icon} size={size * 0.48} color={filled ? c.onPrimary : c.text} />
+    </Tappable>
+  );
+}
+
+// ─── Inputs ──────────────────────────────────────────────────────────────────
+
+export function Field(props: TextInputProps & { label?: string; inputStyle?: StyleProp<TextStyle> }) {
+  const c = useColors();
+  const { label, inputStyle, onFocus, onBlur, ...rest } = props;
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ gap: space.sm }}>
+      {label && <T variant="label" tone="muted">{label}</T>}
+      <View
+        style={[
+          styles.field,
+          { backgroundColor: c.surface, borderColor: focused ? c.primary : c.border },
+        ]}
+      >
+        <TextInput
+          placeholderTextColor={c.faint}
+          selectionColor={c.primary}
+          {...rest}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[type.body, { color: c.text, paddingVertical: space.md }, inputStyle]}
+        />
+      </View>
+    </View>
+  );
+}
