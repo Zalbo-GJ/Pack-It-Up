@@ -1,0 +1,58 @@
+import { tripLength } from './dates';
+import type { Bundle, Trip } from './types';
+
+export type ChecklistEntry = {
+  key: string;
+  name: string;
+  quantity: number;
+  lastMinute: boolean;
+  /** The first bundle the item comes from — it's listed under that one. */
+  bundleId: string;
+  /** Names of the bundles this item comes from. */
+  sources: string[];
+};
+
+export const itemKey = (name: string) => name.trim().toLowerCase();
+
+/**
+ * Merges every bundle on the trip into one list. An item that appears in
+ * several bundles (e.g. a towel in "Shower Kit" and "Beach Day") shows once,
+ * with the largest quantity any bundle asks for.
+ */
+export function buildChecklist(trip: Trip, bundles: Bundle[]): ChecklistEntry[] {
+  const days = tripLength(trip.startDate, trip.endDate);
+  const byKey = new Map<string, ChecklistEntry>();
+
+  for (const bundleId of trip.bundleIds) {
+    const bundle = bundles.find((b) => b.id === bundleId);
+    if (!bundle) continue;
+    for (const item of bundle.items) {
+      const key = itemKey(item.name);
+      if (!key) continue;
+      const quantity = item.perDays ? Math.ceil(days / item.perDays) : 1;
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.quantity = Math.max(existing.quantity, quantity);
+        existing.lastMinute ||= item.lastMinute;
+        if (!existing.sources.includes(bundle.name)) existing.sources.push(bundle.name);
+      } else {
+        byKey.set(key, {
+          key,
+          name: item.name.trim(),
+          quantity,
+          lastMinute: item.lastMinute,
+          bundleId: bundle.id,
+          sources: [bundle.name],
+        });
+      }
+    }
+  }
+
+  return [...byKey.values()];
+}
+
+export function packedProgress(trip: Trip, bundles: Bundle[]) {
+  const entries = buildChecklist(trip, bundles);
+  const done = entries.filter((e) => trip.packed[e.key]).length;
+  return { done, total: entries.length };
+}
