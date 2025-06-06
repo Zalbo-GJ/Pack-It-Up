@@ -438,3 +438,78 @@ export function ProgressBar({
     </View>
   );
 }
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/** Progress ring with the percentage in the middle. */
+export function ProgressRing({ done, total, size = 96 }: { done: number; total: number; size?: number }) {
+  const c = useColors();
+  const stroke = 9;
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const pct = total === 0 ? 0 : done / total;
+  const complete = total > 0 && done === total;
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(pct, { duration: 900, easing: Easing.out(Easing.cubic) });
+  }, [pct, progress]);
+
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference * (1 - progress.value),
+  }));
+
+  return (
+    <View style={[{ width: size, height: size }, styles.center]}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.surfaceAlt} strokeWidth={stroke} fill="none" />
+        <AnimatedCircle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={complete ? c.accent : c.primary}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          fill="none"
+          strokeDasharray={`${circumference} ${circumference}`}
+          animatedProps={animatedProps}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <T variant="heading" style={{ fontFamily: font.bold, fontSize: size * 0.22 }}>
+        {Math.round(pct * 100)}
+        <T variant="caption" tone="muted">%</T>
+      </T>
+    </View>
+  );
+}
+
+// ─── Layout ──────────────────────────────────────────────────────────────────
+
+export function SectionHeader({
+  title,
+  action,
+  onAction,
+  right,
+}: {
+  title: string;
+  action?: string;
+  onAction?: () => void;
+  right?: ReactNode;
+}) {
+  const c = useColors();
+  return (
+    <View style={styles.sectionRow}>
+      <T variant="heading">{title}</T>
+      {right}
+      {action && onAction ? (
+        <Pressable hitSlop={8} onPress={onAction} style={styles.sectionAction}>
+          <T variant="caption" tone="primary" style={{ fontFamily: font.semibold }}>
+            {action}
+          </T>
+          <Ionicons name="chevron-forward" size={14} color={c.primaryInk} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
