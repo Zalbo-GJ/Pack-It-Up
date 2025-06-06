@@ -225,3 +225,62 @@ export function Field(props: TextInputProps & { label?: string; inputStyle?: Sty
     </View>
   );
 }
+
+/** Selectable pill: outlined when off, filled with primary when on. */
+export function Chip({
+  label,
+  emoji,
+  selected,
+  onPress,
+}: {
+  label: string;
+  emoji?: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const c = useColors();
+  return (
+    <Tappable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      scaleTo={0.94}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        selected
+          ? { backgroundColor: c.primary, borderColor: c.primary }
+          : { backgroundColor: c.surface, borderColor: c.border },
+      ]}
+    >
+      {emoji ? <Text style={{ fontSize: 15 }}>{emoji}</Text> : null}
+      <Text style={[type.caption, { fontFamily: font.semibold, fontSize: 14, color: selected ? c.onPrimary : c.text }]}>
+        {label}
+      </Text>
+      {selected && <Ionicons name="checkmark" size={15} color={c.onPrimary} />}
+    </Tappable>
+  );
+}
+
+export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+  const c = useColors();
+  const x = useSharedValue(value ? 1 : 0);
+  useEffect(() => {
+    x.value = withSpring(value ? 1 : 0, SPRING);
+  }, [value, x]);
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: 3 + x.value * 22 }] }));
+
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={() => {
+        haptics.select();
+        onChange(!value);
+      }}
+      style={[styles.toggleTrack, { backgroundColor: value ? c.primary : c.surfaceAlt }]}
+    >
+      <Animated.View style={[styles.toggleKnob, knob]} />
+    </Pressable>
+  );
+}
