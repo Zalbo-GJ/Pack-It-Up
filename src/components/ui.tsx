@@ -284,3 +284,125 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
     </Pressable>
   );
 }
+
+/** Segmented control with a thumb that slides between options. */
+export function Segment({
+  options,
+  value,
+  onChange,
+}: {
+  options: string[];
+  value: number;
+  onChange: (i: number) => void;
+}) {
+  const c = useColors();
+  const [width, setWidth] = useState(0);
+  const x = useSharedValue(0);
+  const itemWidth = width > 0 ? (width - 8) / options.length : 0;
+  useEffect(() => {
+    x.value = withSpring(value * itemWidth, SPRING);
+  }, [value, itemWidth, x]);
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.segment, { backgroundColor: c.surfaceAlt }]}>
+      {itemWidth > 0 && (
+        <Animated.View style={[styles.segmentThumb, elevated(c), { width: itemWidth, borderWidth: 0 }, thumb]} />
+      )}
+      {options.map((label, i) => (
+        <Pressable
+          key={label}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: i === value }}
+          onPress={() => {
+            haptics.select();
+            onChange(i);
+          }}
+          style={styles.segmentItem}
+        >
+          <T variant="caption" tone={i === value ? 'text' : 'muted'} style={{ fontFamily: font.semibold, fontSize: 14 }}>
+            {label}
+          </T>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+// ─── Checklist ───────────────────────────────────────────────────────────────
+
+/** Rounded box that fills with primary and pops when ticked. */
+export function CheckBox({ checked, size = 26 }: { checked: boolean; size?: number }) {
+  const c = useColors();
+  const p = useSharedValue(checked ? 1 : 0);
+  const pop = useSharedValue(1);
+  useEffect(() => {
+    p.value = withTiming(checked ? 1 : 0, { duration: 160 });
+    if (checked) pop.value = withSequence(withTiming(1.18, { duration: 100 }), withSpring(1, SPRING));
+  }, [checked, p, pop]);
+  const fill = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.5 + p.value * 0.5 }] }));
+  const wrap = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+
+  return (
+    <Animated.View
+      style={[
+        { width: size, height: size, borderRadius: size * 0.32, borderWidth: 2, borderColor: checked ? c.primary : c.faint },
+        styles.center,
+        wrap,
+      ]}
+    >
+      <Animated.View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: c.primary, borderRadius: size * 0.22 }, fill]}>
+        <Ionicons name="checkmark" size={size * 0.68} color={c.onPrimary} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+export function CheckRow({
+  label,
+  detail,
+  checked,
+  onToggle,
+  badge,
+  last,
+}: {
+  label: string;
+  detail?: string;
+  checked: boolean;
+  onToggle: () => void;
+  badge?: string;
+  last?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      accessibilityLabel={label}
+      onPress={() => {
+        haptics.select();
+        onToggle();
+      }}
+      style={({ pressed }) => [
+        styles.checkRow,
+        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.border },
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <CheckBox checked={checked} />
+      <View style={{ flex: 1 }}>
+        <T variant="body" tone={checked ? 'faint' : 'text'} style={checked && { textDecorationLine: 'line-through' }}>
+          {label}
+        </T>
+        {detail ? <T variant="caption" tone="muted">{detail}</T> : null}
+      </View>
+      {badge ? (
+        <View style={[styles.badge, { backgroundColor: c.primarySoft }]}>
+          <T variant="caption" tone="primary" style={{ fontFamily: font.bold }}>
+            {badge}
+          </T>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
