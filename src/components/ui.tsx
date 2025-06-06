@@ -513,3 +513,63 @@ export function SectionHeader({
     </View>
   );
 }
+
+/** Top of every screen: optional back/close, kicker, title and an action slot. */
+export function ScreenHeader({
+  title,
+  subtitle,
+  back,
+  right,
+}: {
+  title: string;
+  subtitle?: string;
+  back?: 'back' | 'close';
+  right?: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  return (
+    <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
+      {back ? (
+        <View style={styles.headerBar}>
+          <IconButton
+            icon={back === 'close' ? 'close' : 'chevron-back'}
+            label={back === 'close' ? 'Close' : 'Back'}
+            onPress={goBack}
+          />
+          <View style={{ flex: 1 }} />
+          {right}
+        </View>
+      ) : null}
+      <View style={[styles.headerTitleRow, back && { marginTop: space.lg }]}>
+        <View style={{ flex: 1 }}>
+          {subtitle ? (
+            <T variant="label" tone="primary" style={{ marginBottom: space.xs }}>
+              {subtitle}
+            </T>
+          ) : null}
+          <T variant="display" numberOfLines={2}>
+            {title}
+          </T>
+        </View>
+        {!back && right}
+      </View>
+    </View>
+  );
+}
+
+/** Big emoji that gently floats up and down. */
+export function FloatingEmoji({ emoji, size = 48 }: { emoji: string; size?: number }) {
+  const y = useSharedValue(0);
+  useEffect(() => {
+    y.value = withRepeat(
+      withSequence(
+        withTiming(-6, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
+      ),
+      -1,
+    );
+  }, [y]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.Text style={[{ fontSize: size }, style]}>{emoji}</Animated.Text>;
+}
