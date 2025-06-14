@@ -69,3 +69,41 @@ const light: typeof dark = {
   duskMuted: 'rgba(255,244,236,0.72)',
   duskTrack: 'rgba(255,244,236,0.16)',
 };
+
+export type Colors = typeof dark;
+
+export function useColors(): Colors {
+  return useColorScheme() === 'light' ? light : dark;
+}
+
+/** 4-pt spacing scale. */
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 } as const;
+
+export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 } as const;
+
+export const font = {
+  regular: 'SpaceGrotesk_400Regular',
+  medium: 'SpaceGrotesk_500Medium',
+  semibold: 'SpaceGrotesk_600SemiBold',
+  bold: 'SpaceGrotesk_700Bold',
+} as const;
+
+/** Type scale. Use through the <T> component so every screen matches. */
+export const type = {
+  display: { fontFamily: font.bold, fontSize: 32, letterSpacing: -1, lineHeight: 38 },
+  title: { fontFamily: font.bold, fontSize: 22, letterSpacing: -0.5, lineHeight: 28 },
+  heading: { fontFamily: font.semibold, fontSize: 17, letterSpacing: -0.2, lineHeight: 22 },
+  body: { fontFamily: font.medium, fontSize: 16, lineHeight: 22 },
+  caption: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
+  label: { fontFamily: font.semibold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
+  metric: { fontFamily: font.bold, fontSize: 40, letterSpacing: -1.5, lineHeight: 44 },
+} satisfies Record<string, TextStyle>;
+
+export type TypeVariant = keyof typeof type;
+
+/** Card elevation: soft warm shadow in light mode, hairline border in dark. */
+export function elevated(c: Colors): ViewStyle {
+  return c.scheme === 'light'
+    ? { backgroundColor: c.surface, boxShadow: '0px 4px 18px rgba(120,70,40,0.08)' }
+    : { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border };
+}
