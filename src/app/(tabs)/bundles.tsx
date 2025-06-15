@@ -5,7 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CardButton, EmojiBadge, IconButton, ScreenHeader, T, Tappable } from '@/components/ui';
 import { useStore } from '@/lib/store';
-import { font, radius, space, useColors } from '@/lib/theme';
+import { font, radius, space, tileTint, useColors } from '@/lib/theme';
 import type { Bundle } from '@/lib/types';
 
 export default function BundlesScreen() {
@@ -29,7 +29,7 @@ export default function BundlesScreen() {
       <View style={styles.grid}>
         {state.bundles.map((bundle, i) => (
           <Animated.View key={bundle.id} entering={FadeInDown.delay(i * 40).duration(350)} style={styles.cell}>
-            <BundleTile bundle={bundle} />
+            <BundleTile bundle={bundle} index={i} />
           </Animated.View>
         ))}
         <Animated.View entering={FadeInDown.delay(state.bundles.length * 40).duration(350)} style={styles.cell}>
@@ -52,18 +52,21 @@ export default function BundlesScreen() {
   );
 }
 
-function BundleTile({ bundle }: { bundle: Bundle }) {
+function BundleTile({ bundle, index }: { bundle: Bundle; index: number }) {
   const c = useColors();
+  const [tileBg, tileInk] = tileTint(c, index);
   return (
     <CardButton
       onPress={() => router.push({ pathname: '/bundle/[id]', params: { id: bundle.id } })}
       style={[styles.tile, { justifyContent: 'space-between' }]}
     >
       <View style={styles.tileTop}>
-        <EmojiBadge emoji={bundle.emoji} size={50} bg={c.primarySoft} />
-        <T variant="caption" tone="muted" style={{ fontFamily: font.semibold }}>
-          {bundle.items.length} items
-        </T>
+        <EmojiBadge emoji={bundle.emoji} size={50} bg={tileBg} />
+        <View style={[styles.count, { backgroundColor: tileBg }]}>
+          <T variant="caption" style={{ color: tileInk, fontFamily: font.bold }}>
+            {bundle.items.length}
+          </T>
+        </View>
       </View>
       <View style={{ gap: 2 }}>
         {/* Two lines tall even for short names, so every tile lines up. */}
@@ -84,6 +87,7 @@ const styles = StyleSheet.create({
   cell: { width: '50%', padding: space.sm },
   tile: { borderRadius: radius.lg, padding: space.lg, minHeight: 184, gap: space.md },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  count: { minWidth: 28, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3, alignItems: 'center' },
   newTile: { borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   newIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
 });
