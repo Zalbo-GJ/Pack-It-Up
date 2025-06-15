@@ -8,10 +8,14 @@ import {
   Card,
   CheckRow,
   Chip,
+  DuskCard,
   EmptyState,
-  ProgressRing,
+  Kicker,
+  ProgressBar,
   ScreenHeader,
   SectionHeader,
+  Sun,
+  SunValue,
   T,
   Toggle,
 } from '@/components/ui';
@@ -51,20 +55,23 @@ export default function DailyScreen() {
         <ScreenHeader subtitle={weekday} title="Daily check" />
         <View style={styles.body}>
           <Animated.View entering={FadeInDown.duration(400)}>
-            <Card style={styles.summary}>
-              <ProgressRing done={done} total={items.length} size={100} />
-              <View style={{ flex: 1, gap: space.xs }}>
-                <T variant="label" tone={complete ? 'accent' : 'primary'}>
-                  {complete ? 'All clear' : 'Before you go'}
-                </T>
-                <T variant="title">
-                  {complete ? 'Out you go' : bundle ? `${items.length - done} to grab` : 'Pick a bundle'}
-                </T>
-                <T variant="caption" tone="muted">
-                  {daily.enabled ? `Reminder · ${formatTime(daily.hour, daily.minute)}` : 'Reminder off'}
-                </T>
+            <DuskCard>
+              <View style={styles.summary}>
+                <View style={{ flex: 1, gap: space.xs }}>
+                  <Kicker>{complete ? 'All clear' : 'Before you go'}</Kicker>
+                  <T variant="title" tone="duskInk" style={{ fontSize: 26, lineHeight: 32 }}>
+                    {complete ? 'Out you go' : bundle ? `${items.length - done} to grab` : 'Pick a bundle'}
+                  </T>
+                  <T variant="caption" tone="duskMuted">
+                    {daily.enabled ? `Reminder every day · ${formatTime(daily.hour, daily.minute)}` : 'Daily reminder is off'}
+                  </T>
+                </View>
+                <Sun morning>
+                  <SunValue value={complete ? '✓' : items.length - done} label={complete ? 'done' : 'left'} />
+                </Sun>
               </View>
-            </Card>
+              <ProgressBar done={done} total={items.length} height={8} trackColor={c.duskTrack} fillColor={c.accent} />
+            </DuskCard>
           </Animated.View>
 
           {bundle ? (
