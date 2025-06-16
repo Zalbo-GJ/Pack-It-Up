@@ -10,14 +10,17 @@ import {
   CardButton,
   CheckRow,
   Chip,
+  DuskCard,
   EmojiBadge,
   EmptyState,
   IconButton,
+  Kicker,
   ProgressBar,
   ScreenHeader,
   SectionHeader,
+  Sun,
+  SunValue,
   T,
-  Tappable,
   type IconName,
 } from '@/components/ui';
 import { buildChecklist, itemKey, packedProgress } from '@/lib/checklist';
@@ -25,7 +28,7 @@ import { countdownLabel, daysBetween, formatDay, formatTime, toDayString, today,
 import { haptics } from '@/lib/haptics';
 import { upcomingReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
-import { font, radius, space, useColors } from '@/lib/theme';
+import { font, radius, space, tileTint, useColors } from '@/lib/theme';
 import type { Trip } from '@/lib/types';
 
 const PACK_NEXT_COUNT = 4;
@@ -102,9 +105,9 @@ export default function HomeScreen() {
         {later.length > 0 && (
           <>
             <SectionHeader title="Also coming up" />
-            {later.map((trip) => (
+            {later.map((trip, i) => (
               <Animated.View key={trip.id} layout={LinearTransition.springify()}>
-                <TripRow trip={trip} />
+                <TripRow trip={trip} index={i} />
               </Animated.View>
             ))}
           </>
@@ -133,11 +136,7 @@ export default function HomeScreen() {
   );
 }
 
-/**
- * The trip you're packing for right now, drawn as a little sunset: a dusk
- * card with the countdown inside an orange sun and a coral halo behind it.
- * Solid colors only.
- */
+/** The trip you're packing for right now, drawn as a little sunset. */
 function NextTripCard({ trip }: { trip: Trip }) {
   const c = useColors();
   const { state } = useStore();
@@ -146,69 +145,44 @@ function NextTripCard({ trip }: { trip: Trip }) {
   const complete = total > 0 && done === total;
 
   return (
-    <Tappable onPress={() => openTrip(trip)} scaleTo={0.98} style={[styles.hero, { backgroundColor: c.dusk }]}>
+    <DuskCard onPress={() => openTrip(trip)}>
       <View style={styles.heroTop}>
         <View style={{ flex: 1, gap: space.xs }}>
-          <View style={styles.kicker}>
-            <View style={[styles.kickerDot, { backgroundColor: c.accent }]} />
-            <T variant="label" style={{ color: c.accent }}>
-              {complete ? 'Next trip · ready' : 'Next trip'}
-            </T>
-          </View>
-          <T variant="title" style={{ color: c.duskInk, fontSize: 26, lineHeight: 32 }} numberOfLines={2}>
+          <Kicker>{complete ? 'Next trip · ready' : 'Next trip'}</Kicker>
+          <T variant="title" tone="duskInk" style={{ fontSize: 26, lineHeight: 32 }} numberOfLines={2}>
             {trip.name}
           </T>
-          <T variant="caption" style={{ color: c.duskMuted }}>
+          <T variant="caption" tone="duskMuted">
             {formatDay(trip.startDate)} → {formatDay(trip.endDate)}
           </T>
-          <T variant="caption" style={{ color: c.duskMuted }}>
+          <T variant="caption" tone="duskMuted">
             {tripLength(trip.startDate, trip.endDate)} days · {trip.bundleIds.length} bundles
           </T>
         </View>
-
-        <View style={styles.sunWrap} pointerEvents="none">
-          <View style={[styles.halo, styles.haloOuter, { backgroundColor: c.secondary }]} />
-          <View style={[styles.halo, styles.haloInner, { backgroundColor: c.secondary }]} />
-          <View style={[styles.sun, { backgroundColor: c.primary }]}>
-            {daysLeft > 0 ? (
-              <>
-                <T variant="metric" style={{ color: c.dusk, fontSize: 34, lineHeight: 36 }}>
-                  {daysLeft}
-                </T>
-                <T variant="label" style={{ color: c.dusk, fontSize: 10 }}>
-                  {daysLeft === 1 ? 'day' : 'days'}
-                </T>
-              </>
-            ) : (
-              <T variant="label" style={{ color: c.dusk, textAlign: 'center' }}>
-                {daysLeft === 0 ? 'Today' : 'On trip'}
-              </T>
-            )}
-          </View>
-        </View>
+        <Sun>
+          {daysLeft > 0 ? (
+            <SunValue value={daysLeft} label={daysLeft === 1 ? 'day' : 'days'} />
+          ) : (
+            <SunValue value={daysLeft === 0 ? '0' : '✈︎'} label={daysLeft === 0 ? 'today' : 'on trip'} />
+          )}
+        </Sun>
       </View>
 
       <View style={{ gap: space.md }}>
-        <ProgressBar
-          done={done}
-          total={total}
-          height={8}
-          trackColor={c.duskTrack}
-          fillColor={complete ? c.accent : c.primary}
-        />
+        <ProgressBar done={done} total={total} height={8} trackColor={c.duskTrack} fillColor={complete ? c.accent : c.primary} />
         <View style={styles.heroBottom}>
-          <T variant="caption" style={{ color: c.duskInk, fontFamily: font.semibold }}>
+          <T variant="caption" tone="duskInk" style={{ fontFamily: font.semibold }}>
             {complete ? 'Everything packed ✓' : `${done} of ${total} packed`}
           </T>
           <View style={[styles.heroCta, { backgroundColor: c.primary }]}>
-            <T variant="caption" style={{ color: c.onPrimary, fontFamily: font.bold }}>
+            <T variant="caption" tone="onPrimary" style={{ fontFamily: font.bold }}>
               Open checklist
             </T>
             <Ionicons name="arrow-forward" size={15} color={c.onPrimary} />
           </View>
         </View>
       </View>
-    </Tappable>
+    </DuskCard>
   );
 }
 
@@ -300,7 +274,7 @@ function TodayCheck() {
   return (
     <Card style={{ gap: space.md }}>
       <View style={styles.todayHead}>
-        <EmojiBadge emoji={bundle.emoji} size={40} />
+        <EmojiBadge emoji={bundle.emoji} size={40} bg={c.accentSoft} />
         <View style={{ flex: 1 }}>
           <T variant="heading">Before you head out</T>
           <T variant="caption" tone="muted">
@@ -378,7 +352,7 @@ function Reminders() {
   );
 }
 
-function TripRow({ trip, dim }: { trip: Trip; dim?: boolean }) {
+function TripRow({ trip, dim, index = 0 }: { trip: Trip; dim?: boolean; index?: number }) {
   const c = useColors();
   const { state } = useStore();
   const { done, total } = packedProgress(trip, state.bundles);
@@ -386,7 +360,7 @@ function TripRow({ trip, dim }: { trip: Trip; dim?: boolean }) {
 
   return (
     <CardButton onPress={() => openTrip(trip)} style={[styles.row, dim && { opacity: 0.6 }]}>
-      <EmojiBadge emoji={emoji} size={44} />
+      <EmojiBadge emoji={emoji} size={44} bg={tileTint(c, index + 1)[0]} />
       <View style={{ flex: 1, gap: 6 }}>
         <View style={styles.rowTop}>
           <T variant="heading" numberOfLines={1} style={{ flex: 1 }}>
@@ -409,15 +383,7 @@ function TripRow({ trip, dim }: { trip: Trip; dim?: boolean }) {
 const styles = StyleSheet.create({
   scroll: { paddingBottom: 48 },
   body: { paddingHorizontal: space.xl, gap: space.lg },
-  hero: { borderRadius: radius.xl, padding: space.xl, gap: space.xl, overflow: 'hidden' },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  kicker: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  kickerDot: { width: 6, height: 6, borderRadius: 3 },
-  sunWrap: { width: 92, height: 92, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', borderRadius: 999 },
-  haloOuter: { width: 168, height: 168, opacity: 0.12 },
-  haloInner: { width: 124, height: 124, opacity: 0.28 },
-  sun: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
   heroBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   heroCta: {
     flexDirection: 'row',
