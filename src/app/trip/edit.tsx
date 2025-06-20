@@ -1,13 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DateField } from '@/components/pickers';
-import { Button, Card, Chip, Field, ScreenHeader, SectionHeader, T } from '@/components/ui';
-import { addDays, tripLength, today } from '@/lib/dates';
+import {
+  Button,
+  Card,
+  Chip,
+  DuskCard,
+  Field,
+  Kicker,
+  ScreenHeader,
+  SectionHeader,
+  Sun,
+  SunValue,
+  T,
+} from '@/components/ui';
+import { addDays, countdownLabel, formatDay, tripLength, today } from '@/lib/dates';
 import { notificationsSupported } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
-import { radius, space, useColors } from '@/lib/theme';
+import { space, useColors } from '@/lib/theme';
 
 const REMINDER_OPTIONS = [
   { days: 7, label: '1 week before' },
@@ -59,8 +71,30 @@ export default function EditTripScreen() {
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      <ScreenHeader back="close" subtitle={existing ? 'Edit trip' : 'New trip'} title={name.trim() || 'Where to?'} />
+      <ScreenHeader back="close" sheet={Platform.OS === 'ios'} title={existing ? 'Edit trip' : 'New trip'} />
       <View style={styles.body}>
+        {/* Live preview of the trip card as you fill the form in. */}
+        <DuskCard>
+          <View style={styles.preview}>
+            <View style={{ flex: 1, gap: space.xs }}>
+              <Kicker>{`Leaving ${countdownLabel(startDate)}`}</Kicker>
+              <T variant="title" tone="duskInk" numberOfLines={2}>
+                {name.trim() || 'Where to?'}
+              </T>
+              <T variant="caption" tone="duskMuted">
+                {formatDay(startDate)} → {formatDay(endDate)}
+              </T>
+              <T variant="caption" tone="duskMuted">
+                {bundleIds.length} {bundleIds.length === 1 ? 'bundle' : 'bundles'} · {reminderDays.length}{' '}
+                {reminderDays.length === 1 ? 'reminder' : 'reminders'}
+              </T>
+            </View>
+            <Sun size={76}>
+              <SunValue value={tripLength(startDate, endDate)} label="days" />
+            </Sun>
+          </View>
+        </DuskCard>
+
         <Field
           label="Trip name"
           value={name}
@@ -74,11 +108,6 @@ export default function EditTripScreen() {
           <DateField label="Leaving" value={startDate} onChange={onStartChange} />
           <View style={[styles.divider, { backgroundColor: c.border }]} />
           <DateField label="Coming back" value={endDate} onChange={setEndDate} minimum={startDate} />
-          <View style={[styles.lengthPill, { backgroundColor: c.primarySoft }]}>
-            <T variant="label" tone="primary">
-              {tripLength(startDate, endDate)}-day trip
-            </T>
-          </View>
         </Card>
 
         <SectionHeader title={`Bundles · ${bundleIds.length} selected`} />
@@ -133,13 +162,6 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 64 },
   body: { paddingHorizontal: space.xl, gap: space.lg },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  preview: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   divider: { height: StyleSheet.hairlineWidth },
-  lengthPill: {
-    alignSelf: 'flex-start',
-    borderRadius: radius.pill,
-    paddingHorizontal: space.md,
-    paddingVertical: 6,
-    marginTop: space.sm,
-    marginBottom: space.sm,
-  },
 });
