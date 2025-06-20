@@ -16,7 +16,6 @@ import {
 } from 'react-native';
 import Animated, {
   Easing,
-  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -25,7 +24,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
 
 import { haptics } from '@/lib/haptics';
 import { elevated, font, radius, space, type, useColors, type Colors, type TypeVariant } from '@/lib/theme';
@@ -36,7 +34,17 @@ export type IconName = keyof typeof Ionicons.glyphMap;
 
 // ─── Typography ──────────────────────────────────────────────────────────────
 
-export type Tone = 'text' | 'muted' | 'faint' | 'primary' | 'secondary' | 'accent' | 'danger' | 'onPrimary';
+export type Tone =
+  | 'text'
+  | 'muted'
+  | 'faint'
+  | 'primary'
+  | 'secondary'
+  | 'accent'
+  | 'danger'
+  | 'onPrimary'
+  | 'duskInk'
+  | 'duskMuted';
 
 /** Text colors per tone — brand tones use their contrast-checked "ink". */
 export function toneColor(c: Colors, tone: Tone): string {
@@ -113,6 +121,82 @@ export function CardButton({
     <Tappable {...rest} style={[styles.card, elevated(c), style]}>
       {children}
     </Tappable>
+  );
+}
+
+// ─── Sunset scene ────────────────────────────────────────────────────────────
+
+/**
+ * The app's signature card: deep dusk background with a sun on the right.
+ * Use it for the one most important summary on a screen.
+ */
+export function DuskCard({
+  children,
+  onPress,
+  style,
+}: {
+  children: ReactNode;
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const c = useColors();
+  const base = [styles.dusk, { backgroundColor: c.dusk }, style];
+  return onPress ? (
+    <Tappable onPress={onPress} scaleTo={0.98} style={base}>
+      {children}
+    </Tappable>
+  ) : (
+    <View style={base}>{children}</View>
+  );
+}
+
+/**
+ * A solid sun with two soft halo rings — holds a number or emoji.
+ * `morning` swaps to a golden sun with an orange halo.
+ */
+export function Sun({ children, size = 88, morning }: { children: ReactNode; size?: number; morning?: boolean }) {
+  const c = useColors();
+  const sun = morning ? c.accent : c.primary;
+  const halo = morning ? c.primary : c.secondary;
+  return (
+    <View style={[styles.center, { width: size + 4, height: size + 4 }]} pointerEvents="none">
+      <View style={[styles.halo, { width: size * 1.9, height: size * 1.9, backgroundColor: halo, opacity: 0.12 }]} />
+      <View style={[styles.halo, { width: size * 1.4, height: size * 1.4, backgroundColor: halo, opacity: 0.28 }]} />
+      <View style={[styles.center, { width: size, height: size, borderRadius: size / 2, backgroundColor: sun }]}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** Big number + small label, styled to sit inside a <Sun>. */
+export function SunValue({ value, label }: { value: string | number; label?: string }) {
+  const c = useColors();
+  return (
+    <>
+      <T variant="metric" style={{ color: c.dusk, fontSize: 32, lineHeight: 34 }}>
+        {value}
+      </T>
+      {label ? (
+        <T variant="label" style={{ color: c.dusk, fontSize: 10 }}>
+          {label}
+        </T>
+      ) : null}
+    </>
+  );
+}
+
+/** Small colored dot + uppercase label, for the top line of a dusk card. */
+export function Kicker({ children, color }: { children: ReactNode; color?: string }) {
+  const c = useColors();
+  const tint = color ?? c.accent;
+  return (
+    <View style={styles.kicker}>
+      <View style={[styles.kickerDot, { backgroundColor: tint }]} />
+      <T variant="label" style={{ color: tint }}>
+        {children}
+      </T>
+    </View>
   );
 }
 
@@ -439,51 +523,6 @@ export function ProgressBar({
   );
 }
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
-/** Progress ring with the percentage in the middle. */
-export function ProgressRing({ done, total, size = 96 }: { done: number; total: number; size?: number }) {
-  const c = useColors();
-  const stroke = 9;
-  const r = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * r;
-  const pct = total === 0 ? 0 : done / total;
-  const complete = total > 0 && done === total;
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.value = withTiming(pct, { duration: 900, easing: Easing.out(Easing.cubic) });
-  }, [pct, progress]);
-
-  const animatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: circumference * (1 - progress.value),
-  }));
-
-  return (
-    <View style={[{ width: size, height: size }, styles.center]}>
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.surfaceAlt} strokeWidth={stroke} fill="none" />
-        <AnimatedCircle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={complete ? c.accent : c.primary}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          fill="none"
-          strokeDasharray={`${circumference} ${circumference}`}
-          animatedProps={animatedProps}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </Svg>
-      <T variant="heading" style={{ fontFamily: font.bold, fontSize: size * 0.22 }}>
-        {Math.round(pct * 100)}
-        <T variant="caption" tone="muted">%</T>
-      </T>
-    </View>
-  );
-}
-
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
 export function SectionHeader({
@@ -520,16 +559,19 @@ export function ScreenHeader({
   subtitle,
   back,
   right,
+  sheet,
 }: {
   title: string;
   subtitle?: string;
   back?: 'back' | 'close';
   right?: ReactNode;
+  /** Inside an iOS sheet the status bar isn't overlapped, so skip the top inset. */
+  sheet?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
+    <View style={[styles.header, { paddingTop: (sheet ? 0 : insets.top) + space.md }]}>
       {back ? (
         <View style={styles.headerBar}>
           <IconButton
@@ -588,8 +630,10 @@ export function EmptyState({ emoji, title, body }: { emoji: string; title: strin
   const c = useColors();
   return (
     <View style={styles.empty}>
-      <View style={[styles.emptyDisc, { backgroundColor: c.primarySoft }, styles.center]}>
-        <FloatingEmoji emoji={emoji} />
+      <View style={[styles.emptySky, { backgroundColor: c.dusk }, styles.center]}>
+        <Sun size={76}>
+          <FloatingEmoji emoji={emoji} size={36} />
+        </Sun>
       </View>
       <T variant="title" style={{ textAlign: 'center' }}>
         {title}
@@ -604,6 +648,10 @@ export function EmptyState({ emoji, title, body }: { emoji: string; title: strin
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: radius.lg, padding: space.lg },
+  dusk: { borderRadius: radius.xl, padding: space.xl, gap: space.xl, overflow: 'hidden' },
+  halo: { position: 'absolute', borderRadius: 999 },
+  kicker: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  kickerDot: { width: 6, height: 6, borderRadius: 3 },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -645,5 +693,5 @@ const styles = StyleSheet.create({
   headerBar: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   headerTitleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
   empty: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl, paddingHorizontal: space.xl },
-  emptyDisc: { width: 104, height: 104, borderRadius: 52, marginBottom: space.sm },
+  emptySky: { width: 132, height: 132, borderRadius: 40, marginBottom: space.sm, overflow: 'hidden' },
 });
