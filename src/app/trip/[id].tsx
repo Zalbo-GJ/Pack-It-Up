@@ -9,13 +9,16 @@ import {
   Button,
   Card,
   CheckRow,
+  DuskCard,
   EmojiBadge,
   EmptyState,
   IconButton,
+  Kicker,
   ProgressBar,
-  ProgressRing,
   ScreenHeader,
   Segment,
+  Sun,
+  SunValue,
   T,
 } from '@/components/ui';
 import { buildChecklist, type ChecklistEntry } from '@/lib/checklist';
@@ -23,7 +26,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { countdownLabel, formatDay, tripLength } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { useStore } from '@/lib/store';
-import { space, useColors } from '@/lib/theme';
+import { space, tileTint, useColors } from '@/lib/theme';
 
 type Group = { id: string; title: string; emoji: string; entries: ChecklistEntry[] };
 
@@ -95,20 +98,35 @@ export default function TripChecklistScreen() {
 
         <View style={styles.body}>
           <Animated.View entering={FadeInDown.duration(400)}>
-            <Card style={styles.summary}>
-              <ProgressRing done={done} total={entries.length} size={104} />
-              <View style={{ flex: 1, gap: space.xs }}>
-                <T variant="label" tone={complete ? 'accent' : 'primary'}>
-                  {complete ? 'Ready to go' : 'Packing'}
-                </T>
-                <T variant="title">
-                  {complete ? 'All packed' : `${entries.length - done} to go`}
-                </T>
-                <T variant="caption" tone="muted">
-                  {formatDay(trip.startDate)} → {formatDay(trip.endDate)}
-                </T>
+            <DuskCard>
+              <View style={styles.summary}>
+                <View style={{ flex: 1, gap: space.xs }}>
+                  <Kicker>{complete ? 'Ready to go' : 'Packing'}</Kicker>
+                  <T variant="title" tone="duskInk" style={{ fontSize: 26, lineHeight: 32 }}>
+                    {complete ? 'All packed' : `${entries.length - done} to go`}
+                  </T>
+                  <T variant="caption" tone="duskMuted">
+                    {formatDay(trip.startDate)} → {formatDay(trip.endDate)}
+                  </T>
+                  <T variant="caption" tone="duskMuted">
+                    {done} of {entries.length} items · {groups.length} groups
+                  </T>
+                </View>
+                <Sun>
+                  <SunValue
+                    value={entries.length ? Math.round((done / entries.length) * 100) : 0}
+                    label="% packed"
+                  />
+                </Sun>
               </View>
-            </Card>
+              <ProgressBar
+                done={done}
+                total={entries.length}
+                height={8}
+                trackColor={c.duskTrack}
+                fillColor={complete ? c.accent : c.primary}
+              />
+            </DuskCard>
           </Animated.View>
 
           {entries.length === 0 ? (
@@ -133,7 +151,11 @@ export default function TripChecklistScreen() {
                   >
                     <Card style={{ gap: space.md, paddingBottom: space.xs }}>
                       <View style={styles.groupHeader}>
-                        <EmojiBadge emoji={group.emoji} size={44} />
+                        <EmojiBadge
+                          emoji={group.emoji}
+                          size={44}
+                          bg={group.id === 'last-minute' ? c.secondarySoft : tileTint(c, gi)[0]}
+                        />
                         <View style={{ flex: 1 }}>
                           <T variant="heading">{group.title}</T>
                           <T variant="caption" tone="muted">
