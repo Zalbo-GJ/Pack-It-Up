@@ -7,10 +7,13 @@ import Animated, { FadeInDown, FadeOutLeft, LinearTransition, ZoomIn } from 'rea
 import {
   Button,
   Card,
+  DuskCard,
   EmptyState,
   FloatingEmoji,
+  Kicker,
   ScreenHeader,
   SectionHeader,
+  Sun,
   T,
   Tappable,
 } from '@/components/ui';
@@ -68,27 +71,27 @@ export default function BundleScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      <ScreenHeader back="back" subtitle="Bundle" title={bundle.name || 'Untitled'} />
+      <ScreenHeader back="back" title="Edit bundle" />
       <View style={styles.body}>
         <Animated.View entering={FadeInDown.duration(400)}>
-          <Card style={styles.hero}>
-            <View style={[styles.heroWell, { backgroundColor: c.primarySoft }]}>
-              <FloatingEmoji emoji={bundle.emoji} size={48} key={bundle.emoji} />
-            </View>
+          <DuskCard style={styles.hero}>
+            <Sun size={84}>
+              <FloatingEmoji emoji={bundle.emoji} size={40} key={bundle.emoji} />
+            </Sun>
             <TextInput
               value={bundle.name}
               autoFocus={isNew === '1'}
               selectTextOnFocus={isNew === '1'}
               onChangeText={(name) => updateBundle(bundle.id, { name })}
-              style={[type.title, styles.nameInput, { color: c.text }]}
+              style={[type.title, styles.nameInput, { color: c.duskInk }]}
               placeholder="Bundle name"
-              placeholderTextColor={c.faint}
+              placeholderTextColor={c.duskMuted}
               selectionColor={c.primary}
             />
-            <T variant="label" tone="primary">
-              {bundle.items.length} {bundle.items.length === 1 ? 'item' : 'items'}
-            </T>
-          </Card>
+            <Kicker>
+              {`${bundle.items.length} ${bundle.items.length === 1 ? 'item' : 'items'} · tap the name to rename`}
+            </Kicker>
+          </DuskCard>
         </Animated.View>
 
         <SectionHeader title="Icon" />
@@ -214,8 +217,7 @@ function Legend({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: st
 const styles = StyleSheet.create({
   scroll: { paddingBottom: 64 },
   body: { paddingHorizontal: space.xl, gap: space.lg },
-  hero: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxl },
-  heroWell: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  hero: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
   nameInput: { textAlign: 'center', minWidth: 220, paddingVertical: space.xs },
   emojis: { gap: space.md, padding: space.sm },
   emojiBtn: { width: 52, height: 52, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
