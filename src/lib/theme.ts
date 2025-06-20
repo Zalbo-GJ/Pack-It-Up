@@ -101,6 +101,19 @@ export const type = {
 
 export type TypeVariant = keyof typeof type;
 
+/**
+ * Rotating tints for icon tiles (bundles, groups) so lists have some color
+ * play while staying inside the palette. Returns [background, ink].
+ */
+export function tileTint(c: Colors, index: number): [string, string] {
+  const tints: [string, string][] = [
+    [c.primarySoft, c.primaryInk],
+    [c.secondarySoft, c.secondaryInk],
+    [c.accentSoft, c.accentInk],
+  ];
+  return tints[((index % tints.length) + tints.length) % tints.length];
+}
+
 /** Card elevation: soft warm shadow in light mode, hairline border in dark. */
 export function elevated(c: Colors): ViewStyle {
   return c.scheme === 'light'
