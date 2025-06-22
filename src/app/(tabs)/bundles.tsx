@@ -37,7 +37,7 @@ export default function BundlesScreen() {
             accessibilityRole="button"
             accessibilityLabel="New bundle"
             onPress={onNew}
-            style={[styles.tile, styles.newTile, { borderColor: c.primary }]}
+            style={[styles.tile, styles.newTile, { borderColor: c.border }]}
           >
             <View style={[styles.newIcon, { backgroundColor: c.primarySoft }]}>
               <Ionicons name="add" size={26} color={c.primaryInk} />
@@ -70,7 +70,7 @@ function BundleTile({ bundle, index }: { bundle: Bundle; index: number }) {
       </View>
       <View style={{ gap: 2 }}>
         {/* Two lines tall even for short names, so every tile lines up. */}
-        <T variant="heading" numberOfLines={2} style={{ minHeight: 44, textAlignVertical: 'bottom' }}>
+        <T variant="section" numberOfLines={2} style={{ fontSize: 22, lineHeight: 25, minHeight: 50 }}>
           {bundle.name}
         </T>
         <T variant="caption" tone="muted" numberOfLines={2}>
