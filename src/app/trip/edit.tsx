@@ -17,6 +17,7 @@ import {
   T,
 } from '@/components/ui';
 import { addDays, countdownLabel, formatDay, tripLength, today } from '@/lib/dates';
+import { goBack } from '@/lib/navigation';
 import { notificationsSupported } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
 import { space, useColors } from '@/lib/theme';
@@ -48,6 +49,8 @@ export default function EditTripScreen() {
     setStartDate(day);
     if (endDate < day) setEndDate(day);
   };
+  // The pickers enforce this too; the clamp covers inputs that don't (web).
+  const onEndChange = (day: string) => setEndDate(day < startDate ? startDate : day);
 
   const missing = !name.trim() ? 'Give your trip a name' : bundleIds.length === 0 ? 'Pick at least one bundle' : null;
 
@@ -61,7 +64,7 @@ export default function EditTripScreen() {
       bundleIds,
       reminderDays,
     });
-    if (existing) router.back();
+    if (existing) goBack();
     else router.replace({ pathname: '/trip/[id]', params: { id: tripId } });
   };
 
@@ -107,7 +110,7 @@ export default function EditTripScreen() {
         <Card style={{ gap: space.xs, paddingVertical: space.sm }}>
           <DateField label="Leaving" value={startDate} onChange={onStartChange} />
           <View style={[styles.divider, { backgroundColor: c.border }]} />
-          <DateField label="Coming back" value={endDate} onChange={setEndDate} minimum={startDate} />
+          <DateField label="Coming back" value={endDate} onChange={onEndChange} minimum={startDate} />
         </Card>
 
         <SectionHeader title={`Bundles · ${bundleIds.length} selected`} />
