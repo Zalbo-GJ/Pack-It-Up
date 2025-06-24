@@ -1,102 +1,127 @@
-import { useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
- * Pack It Up design system — flat cards in sunset tones, no gradients.
+ * Pack It Up design system — Earthy Minimal.
  *
- *   primary   (sunset orange) — anything interactive, current state
- *   secondary (coral)         — "needs attention" (last-minute items, reminders)
- *   accent    (golden hour)   — completion and success only
+ * Five brand colors, used exactly as specified:
+ *   Primary    #2E3A2F  deep forest — text, buttons, checks, progress, hero cards
+ *   Secondary  #6B7F5B  sage        — completion ("all packed", finished bundles)
+ *   Tertiary   #D9C9B2  sand        — soft surfaces, tracks, labels on hero cards
+ *   Accent     #C96F4F  terracotta  — the sun, and anything needing attention
+ *   Background #F8F6EE  warm white  — the page
  *
- * Each color has a fill (solid backgrounds), an ink (text and icons on the
- * page background, contrast-checked) and a soft tint (selected / highlighted
- * backgrounds). Cards sit on the page with a soft shadow by day and a hairline
- * border at night.
+ * Token names describe the job, so: `primary` = Primary, `accent` = the
+ * completion color (Secondary sage), `secondary` = the attention color
+ * (Accent terracotta), `tertiary` = Tertiary sand. "Soft" variants are light
+ * tints of the same hue for backgrounds; "Ink" variants are the readable text
+ * shade. No gradients. Type pairs Instrument Serif with Plus Jakarta Sans.
  */
 
-const dark = {
-  scheme: 'dark' as 'dark' | 'light',
-  bg: '#17121C',
-  surface: '#241C2A',
-  surfaceAlt: '#2F2536',
-  border: '#3A2F43',
-  text: '#FBEFE7',
-  muted: '#B8A6AE',
-  faint: '#7F6C78',
-  primary: '#FF8A4C',
-  primaryInk: '#FF9A62',
-  primarySoft: '#FF8A4C26',
-  onPrimary: '#2A1206',
-  secondary: '#FF5D8F',
-  secondaryInk: '#FF7AA3',
-  secondarySoft: '#FF5D8F24',
-  accent: '#FFC85C',
-  accentInk: '#FFD27A',
-  accentSoft: '#FFC85C24',
-  onAccent: '#2B1D05',
-  danger: '#FF6B6B',
-  dangerSoft: '#FF6B6B1F',
-  /** Dusk "sunset scene" card used for the home hero. */
-  dusk: '#3B2142',
-  duskInk: '#FFF4EC',
-  duskMuted: 'rgba(255,244,236,0.72)',
-  duskTrack: 'rgba(255,244,236,0.16)',
-};
+const FOREST = '#2E3A2F';
+const SAGE = '#6B7F5B';
+const SAND = '#D9C9B2';
+const TERRACOTTA = '#C96F4F';
+const CREAM = '#F8F6EE';
 
-const light: typeof dark = {
-  scheme: 'light',
-  bg: '#FBF4EE',
+const light = {
+  scheme: 'light' as 'dark' | 'light',
+  bg: CREAM,
   surface: '#FFFFFF',
-  surfaceAlt: '#F6ECE4',
-  border: '#EEDFD3',
-  text: '#2B1D24',
-  muted: '#6D5960',
-  faint: '#A28F96',
-  primary: '#F47A3D',
-  primaryInk: '#C2410C',
-  primarySoft: '#FDE6D8',
-  onPrimary: '#2A1206',
-  secondary: '#EC5A86',
-  secondaryInk: '#BE2F62',
-  secondarySoft: '#FCE3EB',
-  accent: '#F5B63F',
-  accentInk: '#9A5B05',
-  accentSoft: '#FDF0D5',
-  onAccent: '#2B1D05',
-  danger: '#C62828',
-  dangerSoft: '#FBE4E4',
-  dusk: '#3B2142',
-  duskInk: '#FFF4EC',
-  duskMuted: 'rgba(255,244,236,0.72)',
-  duskTrack: 'rgba(255,244,236,0.16)',
+  surfaceAlt: '#F0EBE1',
+  border: '#E6DED0',
+  text: FOREST,
+  muted: '#6B7268',
+  faint: '#A4A89D',
+  ink: FOREST,
+  onInk: CREAM,
+  primary: FOREST,
+  primaryInk: FOREST,
+  primarySoft: '#E4E8E1',
+  onPrimary: CREAM,
+  secondary: TERRACOTTA,
+  secondaryInk: '#A9563A',
+  secondarySoft: '#F5E3DB',
+  accent: SAGE,
+  accentInk: '#56684A',
+  accentSoft: '#E5EADF',
+  onAccent: CREAM,
+  tertiary: SAND,
+  tertiarySoft: '#F1EADF',
+  danger: '#B3261E',
+  dangerSoft: '#F6DEDB',
+  /** The signature hero card: forest, with a terracotta sun. */
+  dusk: FOREST,
+  duskInk: CREAM,
+  duskMuted: 'rgba(248,246,238,0.7)',
+  duskTrack: 'rgba(248,246,238,0.16)',
+  duskSun: TERRACOTTA,
+  duskGold: SAND,
 };
 
-export type Colors = typeof dark;
+const dark: typeof light = {
+  scheme: 'dark',
+  bg: '#141915',
+  surface: '#1C231D',
+  surfaceAlt: '#252E26',
+  border: '#2F3A30',
+  text: CREAM,
+  muted: '#A7AD9F',
+  faint: '#6C7467',
+  ink: CREAM,
+  onInk: FOREST,
+  primary: SAND,
+  primaryInk: SAND,
+  primarySoft: '#D9C9B21F',
+  onPrimary: FOREST,
+  secondary: TERRACOTTA,
+  secondaryInk: '#E08A6B',
+  secondarySoft: '#C96F4F24',
+  accent: SAGE,
+  accentInk: '#9DB08B',
+  accentSoft: '#6B7F5B33',
+  onAccent: CREAM,
+  tertiary: SAND,
+  tertiarySoft: '#D9C9B21A',
+  danger: '#F2867C',
+  dangerSoft: '#F2867C1F',
+  dusk: FOREST,
+  duskInk: CREAM,
+  duskMuted: 'rgba(248,246,238,0.68)',
+  duskTrack: 'rgba(248,246,238,0.14)',
+  duskSun: TERRACOTTA,
+  duskGold: SAND,
+};
+
+export type Colors = typeof light;
 
 export function useColors(): Colors {
   return useColorScheme() === 'light' ? light : dark;
 }
 
 /** 4-pt spacing scale. */
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 } as const;
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 22, xxl: 30, xxxl: 44 } as const;
 
-export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 } as const;
+export const radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
 
 export const font = {
-  regular: 'SpaceGrotesk_400Regular',
-  medium: 'SpaceGrotesk_500Medium',
-  semibold: 'SpaceGrotesk_600SemiBold',
-  bold: 'SpaceGrotesk_700Bold',
+  serif: 'InstrumentSerif_400Regular',
+  serifItalic: 'InstrumentSerif_400Regular_Italic',
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semibold: 'PlusJakartaSans_600SemiBold',
+  bold: 'PlusJakartaSans_700Bold',
 } as const;
 
 /** Type scale. Use through the <T> component so every screen matches. */
 export const type = {
-  display: { fontFamily: font.bold, fontSize: 32, letterSpacing: -1, lineHeight: 38 },
-  title: { fontFamily: font.bold, fontSize: 22, letterSpacing: -0.5, lineHeight: 28 },
-  heading: { fontFamily: font.semibold, fontSize: 17, letterSpacing: -0.2, lineHeight: 22 },
-  body: { fontFamily: font.medium, fontSize: 16, lineHeight: 22 },
-  caption: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
-  label: { fontFamily: font.semibold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
-  metric: { fontFamily: font.bold, fontSize: 40, letterSpacing: -1.5, lineHeight: 44 },
+  display: { fontFamily: font.serif, fontSize: 42, letterSpacing: -0.6, lineHeight: 46 },
+  title: { fontFamily: font.serif, fontSize: 32, letterSpacing: -0.4, lineHeight: 36 },
+  section: { fontFamily: font.serif, fontSize: 25, letterSpacing: -0.2, lineHeight: 30 },
+  heading: { fontFamily: font.semibold, fontSize: 15.5, letterSpacing: -0.1, lineHeight: 21 },
+  body: { fontFamily: font.medium, fontSize: 15, lineHeight: 21 },
+  caption: { fontFamily: font.regular, fontSize: 12.5, lineHeight: 17 },
+  label: { fontFamily: font.semibold, fontSize: 10, letterSpacing: 2, textTransform: 'uppercase' },
+  metric: { fontFamily: font.serif, fontSize: 56, letterSpacing: -1, lineHeight: 58 },
 } satisfies Record<string, TextStyle>;
 
 export type TypeVariant = keyof typeof type;
@@ -107,16 +132,21 @@ export type TypeVariant = keyof typeof type;
  */
 export function tileTint(c: Colors, index: number): [string, string] {
   const tints: [string, string][] = [
-    [c.primarySoft, c.primaryInk],
-    [c.secondarySoft, c.secondaryInk],
+    [c.tertiarySoft, c.text],
     [c.accentSoft, c.accentInk],
+    [c.secondarySoft, c.secondaryInk],
   ];
   return tints[((index % tints.length) + tints.length) % tints.length];
 }
 
-/** Card elevation: soft warm shadow in light mode, hairline border in dark. */
+/** Card elevation: hairline border plus, by day, a barely-there shadow. */
 export function elevated(c: Colors): ViewStyle {
   return c.scheme === 'light'
-    ? { backgroundColor: c.surface, boxShadow: '0px 4px 18px rgba(120,70,40,0.08)' }
-    : { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border };
+    ? {
+        backgroundColor: c.surface,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: c.border,
+        boxShadow: '0px 1px 2px rgba(46,58,47,0.04), 0px 10px 28px rgba(46,58,47,0.06)',
+      }
+    : { backgroundColor: c.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border };
 }
