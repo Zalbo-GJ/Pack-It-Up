@@ -151,17 +151,26 @@ export function DuskCard({
 }
 
 /**
- * A solid sun with two soft halo rings — holds a number or emoji.
- * `morning` swaps to a golden sun with an orange halo.
+ * A solid sun inside fine concentric rings — holds a number or emoji.
+ * `morning` swaps the terracotta sun for a gold one.
  */
 export function Sun({ children, size = 88, morning }: { children: ReactNode; size?: number; morning?: boolean }) {
   const c = useColors();
-  const sun = morning ? c.accent : c.primary;
-  const halo = morning ? c.primary : c.secondary;
+  const sun = morning ? c.duskGold : c.duskSun;
+  const ring = (scale: number, opacity: number) => (
+    <View
+      style={[
+        styles.halo,
+        { width: size * scale, height: size * scale, borderWidth: 1, borderColor: sun, opacity },
+      ]}
+    />
+  );
   return (
     <View style={[styles.center, { width: size + 4, height: size + 4 }]} pointerEvents="none">
-      <View style={[styles.halo, { width: size * 1.9, height: size * 1.9, backgroundColor: halo, opacity: 0.12 }]} />
-      <View style={[styles.halo, { width: size * 1.4, height: size * 1.4, backgroundColor: halo, opacity: 0.28 }]} />
+      <View style={[styles.halo, { width: size * 1.32, height: size * 1.32, backgroundColor: sun, opacity: 0.1 }]} />
+      {ring(1.32, 0.45)}
+      {ring(1.7, 0.25)}
+      {ring(2.15, 0.12)}
       <View style={[styles.center, { width: size, height: size, borderRadius: size / 2, backgroundColor: sun }]}>
         {children}
       </View>
@@ -174,11 +183,11 @@ export function SunValue({ value, label }: { value: string | number; label?: str
   const c = useColors();
   return (
     <>
-      <T variant="metric" style={{ color: c.dusk, fontSize: 32, lineHeight: 34 }}>
+      <T variant="metric" style={{ color: c.dusk, fontSize: 40, lineHeight: 42 }}>
         {value}
       </T>
       {label ? (
-        <T variant="label" style={{ color: c.dusk, fontSize: 10 }}>
+        <T variant="label" style={{ color: c.dusk, fontSize: 8.5, letterSpacing: 1.6, marginTop: -2 }}>
           {label}
         </T>
       ) : null}
@@ -189,7 +198,7 @@ export function SunValue({ value, label }: { value: string | number; label?: str
 /** Small colored dot + uppercase label, for the top line of a dusk card. */
 export function Kicker({ children, color }: { children: ReactNode; color?: string }) {
   const c = useColors();
-  const tint = color ?? c.accent;
+  const tint = color ?? c.duskGold;
   return (
     <View style={styles.kicker}>
       <View style={[styles.kickerDot, { backgroundColor: tint }]} />
@@ -218,8 +227,10 @@ export function Button({
   compact?: boolean;
 }) {
   const c = useColors();
-  const bg = variant === 'primary' ? c.primary : variant === 'danger' ? c.dangerSoft : c.primarySoft;
-  const fg = variant === 'primary' ? c.onPrimary : variant === 'danger' ? c.danger : c.primaryInk;
+  // Primary is solid ink; the others are quiet outlines so one action leads.
+  const bg = variant === 'primary' ? c.ink : 'transparent';
+  const fg = variant === 'primary' ? c.onInk : variant === 'danger' ? c.danger : c.text;
+  const border = variant === 'primary' ? c.ink : variant === 'danger' ? c.dangerSoft : c.border;
   return (
     <Tappable
       accessibilityRole="button"
@@ -233,12 +244,14 @@ export function Button({
       style={[
         styles.button,
         compact && styles.buttonCompact,
-        { backgroundColor: bg },
-        disabled && { opacity: 0.4 },
+        { backgroundColor: bg, borderColor: border },
+        disabled && { opacity: 0.35 },
       ]}
     >
-      {icon && <Ionicons name={icon} size={compact ? 17 : 19} color={fg} />}
-      <Text style={[type.body, { color: fg, fontFamily: font.bold }, compact && { fontSize: 14 }]}>{title}</Text>
+      {icon && <Ionicons name={icon} size={compact ? 16 : 18} color={fg} />}
+      <Text style={[type.body, { color: fg, fontFamily: font.semibold, letterSpacing: 0.2 }, compact && { fontSize: 13.5 }]}>
+        {title}
+      </Text>
     </Tappable>
   );
 }
@@ -268,10 +281,10 @@ export function IconButton({
       style={[
         styles.center,
         { width: size, height: size, borderRadius: size / 2 },
-        filled ? { backgroundColor: c.primary } : elevated(c),
+        filled ? { backgroundColor: c.ink } : elevated(c),
       ]}
     >
-      <Ionicons name={icon} size={size * 0.48} color={filled ? c.onPrimary : c.text} />
+      <Ionicons name={icon} size={size * 0.44} color={filled ? c.onInk : c.text} />
     </Tappable>
   );
 }
@@ -288,7 +301,7 @@ export function Field(props: TextInputProps & { label?: string; inputStyle?: Sty
       <View
         style={[
           styles.field,
-          { backgroundColor: c.surface, borderColor: focused ? c.primary : c.border },
+          { backgroundColor: c.surface, borderColor: focused ? c.ink : c.border },
         ]}
       >
         <TextInput
@@ -310,7 +323,7 @@ export function Field(props: TextInputProps & { label?: string; inputStyle?: Sty
   );
 }
 
-/** Selectable pill: outlined when off, filled with primary when on. */
+/** Selectable pill: hairline outline when off, solid ink when on. */
 export function Chip({
   label,
   emoji,
@@ -331,16 +344,13 @@ export function Chip({
       onPress={onPress}
       style={[
         styles.chip,
-        selected
-          ? { backgroundColor: c.primary, borderColor: c.primary }
-          : { backgroundColor: c.surface, borderColor: c.border },
+        selected ? { backgroundColor: c.ink, borderColor: c.ink } : { backgroundColor: 'transparent', borderColor: c.border },
       ]}
     >
-      {emoji ? <Text style={{ fontSize: 15 }}>{emoji}</Text> : null}
-      <Text style={[type.caption, { fontFamily: font.semibold, fontSize: 14, color: selected ? c.onPrimary : c.text }]}>
+      {emoji ? <Text style={{ fontSize: 14 }}>{emoji}</Text> : null}
+      <Text style={[type.caption, { fontFamily: font.medium, fontSize: 13.5, color: selected ? c.onInk : c.text }]}>
         {label}
       </Text>
-      {selected && <Ionicons name="checkmark" size={15} color={c.onPrimary} />}
     </Tappable>
   );
 }
@@ -362,7 +372,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
         haptics.select();
         onChange(!value);
       }}
-      style={[styles.toggleTrack, { backgroundColor: value ? c.primary : c.surfaceAlt }]}
+      style={[styles.toggleTrack, { backgroundColor: value ? c.primary : c.surfaceAlt, borderColor: value ? c.primary : c.border }]}
     >
       <Animated.View style={[styles.toggleKnob, knob]} />
     </Pressable>
@@ -404,7 +414,7 @@ export function Segment({
           }}
           style={styles.segmentItem}
         >
-          <T variant="caption" tone={i === value ? 'text' : 'muted'} style={{ fontFamily: font.semibold, fontSize: 14 }}>
+          <T variant="caption" tone={i === value ? 'text' : 'muted'} style={{ fontFamily: font.semibold, fontSize: 13 }}>
             {label}
           </T>
         </Pressable>
@@ -415,8 +425,8 @@ export function Segment({
 
 // ─── Checklist ───────────────────────────────────────────────────────────────
 
-/** Rounded box that fills with primary and pops when ticked. */
-export function CheckBox({ checked, size = 26 }: { checked: boolean; size?: number }) {
+/** Fine circle that fills with terracotta and pops when ticked. */
+export function CheckBox({ checked, size = 24 }: { checked: boolean; size?: number }) {
   const c = useColors();
   const p = useSharedValue(checked ? 1 : 0);
   const pop = useSharedValue(1);
@@ -430,13 +440,13 @@ export function CheckBox({ checked, size = 26 }: { checked: boolean; size?: numb
   return (
     <Animated.View
       style={[
-        { width: size, height: size, borderRadius: size * 0.32, borderWidth: 2, borderColor: checked ? c.primary : c.faint },
+        { width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: checked ? c.primary : c.faint },
         styles.center,
         wrap,
       ]}
     >
-      <Animated.View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: c.primary, borderRadius: size * 0.22 }, fill]}>
-        <Ionicons name="checkmark" size={size * 0.68} color={c.onPrimary} />
+      <Animated.View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: c.primary, borderRadius: size / 2 }, fill]}>
+        <Ionicons name="checkmark" size={size * 0.62} color={c.onPrimary} />
       </Animated.View>
     </Animated.View>
   );
@@ -481,8 +491,8 @@ export function CheckRow({
         {detail ? <T variant="caption" tone="muted">{detail}</T> : null}
       </View>
       {badge ? (
-        <View style={[styles.badge, { backgroundColor: c.primarySoft }]}>
-          <T variant="caption" tone="primary" style={{ fontFamily: font.bold }}>
+        <View style={[styles.badge, { borderColor: c.border }]}>
+          <T variant="caption" tone="primary" style={{ fontFamily: font.semibold }}>
             {badge}
           </T>
         </View>
@@ -497,7 +507,7 @@ export function CheckRow({
 export function ProgressBar({
   done,
   total,
-  height = 8,
+  height = 5,
   trackColor,
   fillColor,
 }: {
@@ -539,14 +549,14 @@ export function SectionHeader({
   const c = useColors();
   return (
     <View style={styles.sectionRow}>
-      <T variant="heading">{title}</T>
+      <T variant="section">{title}</T>
       {right}
       {action && onAction ? (
         <Pressable hitSlop={8} onPress={onAction} style={styles.sectionAction}>
-          <T variant="caption" tone="primary" style={{ fontFamily: font.semibold }}>
+          <T variant="caption" tone="muted" style={{ fontFamily: font.semibold }}>
             {action}
           </T>
-          <Ionicons name="chevron-forward" size={14} color={c.primaryInk} />
+          <Ionicons name="arrow-forward" size={13} color={c.muted} />
         </Pressable>
       ) : null}
     </View>
@@ -586,7 +596,7 @@ export function ScreenHeader({
       <View style={[styles.headerTitleRow, back && { marginTop: space.lg }]}>
         <View style={{ flex: 1 }}>
           {subtitle ? (
-            <T variant="label" tone="primary" style={{ marginBottom: space.xs }}>
+            <T variant="label" tone="muted" style={{ marginBottom: space.sm }}>
               {subtitle}
             </T>
           ) : null}
@@ -657,41 +667,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
     paddingVertical: 15,
     paddingHorizontal: space.xl,
-    minHeight: 52,
+    minHeight: 54,
   },
-  buttonCompact: { paddingVertical: 10, paddingHorizontal: space.lg, minHeight: 42 },
-  field: { borderRadius: radius.md, paddingHorizontal: space.lg, borderWidth: 1.5 },
+  buttonCompact: { paddingVertical: 9, paddingHorizontal: space.lg, minHeight: 40 },
+  field: { borderRadius: radius.md, paddingHorizontal: space.lg, borderWidth: 1 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     borderRadius: radius.pill,
-    borderWidth: 1.5,
+    borderWidth: 1,
     paddingVertical: 9,
-    paddingHorizontal: 14,
+    paddingHorizontal: 15,
   },
-  toggleTrack: { width: 52, height: 30, borderRadius: 15, justifyContent: 'center' },
+  toggleTrack: { width: 52, height: 30, borderRadius: 15, borderWidth: 1, justifyContent: 'center' },
   toggleKnob: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' },
   segment: { flexDirection: 'row', borderRadius: radius.md, padding: 4 },
   segmentThumb: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: radius.sm },
   segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 10 },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 13 },
-  badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 15 },
+  badge: { borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 2 },
   track: { borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
   sectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: space.md,
+    marginTop: space.lg,
   },
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   header: { paddingHorizontal: space.xl, paddingBottom: space.lg },
   headerBar: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   headerTitleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
-  empty: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl, paddingHorizontal: space.xl },
+  empty: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxl, paddingHorizontal: space.xl },
   emptySky: { width: 132, height: 132, borderRadius: 40, marginBottom: space.sm, overflow: 'hidden' },
 });
