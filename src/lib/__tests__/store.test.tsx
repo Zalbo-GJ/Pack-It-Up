@@ -46,4 +46,38 @@ describe('store', () => {
     await act(() => result.current.removeItem(bundleId, itemId));
     expect(added().items).toHaveLength(0);
   });
+
+  it('saves a trip, schedules its future reminders, and keeps packed state when edited', async () => {
+    const { result } = await setup();
+    const bundleId = result.current.state.bundles[0].id;
+    let tripId = '';
+    await act(async () => {
+      tripId = await result.current.saveTrip({
+        name: 'Miami',
+        startDate: '2026-10-26',
+        endDate: '2026-10-29',
+        bundleIds: [bundleId],
+        reminderDays: [7, 3, 0],
+      });
+    });
+    const trip = () => result.current.state.trips.find((t) => t.id === tripId)!;
+    // 7 days before is today at 6pm (still ahead), so all three are scheduled.
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(3);
+    expect(trip().notificationIds).toHaveLength(3);
+
+    await act(() => result.current.togglePacked(tripId, 'toothpaste'));
+    expect(trip().packed.toothpaste).toBe(true);
+
+    const oldIds = trip().notificationIds;
+    await act(async () => {
+      await result.current.saveTrip({ ...trip(), name: 'Miami Beach', reminderDays: [1] });
+    });
+    expect(trip().name).toBe('Miami Beach');
+    expect(trip().packed.toothpaste).toBe(true);
+    expect(trip().notificationIds).toHaveLength(1);
+    for (const id of oldIds) expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(id);
+
+    await act(() => result.current.resetPacked(tripId));
+    expect(trip().packed).toEqual({});
+  });
 });
