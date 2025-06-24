@@ -70,7 +70,7 @@ function BundleTile({ bundle, index }: { bundle: Bundle; index: number }) {
       </View>
       <View style={{ gap: 2 }}>
         {/* Two lines tall even for short names, so every tile lines up. */}
-        <T variant="section" numberOfLines={2} style={{ fontSize: 22, lineHeight: 25, minHeight: 50 }}>
+        <T variant="section" numberOfLines={2} style={{ fontSize: 17, lineHeight: 22, minHeight: 44 }}>
           {bundle.name}
         </T>
         <T variant="caption" tone="muted" numberOfLines={2}>
