@@ -19,6 +19,7 @@ function PickerField({
   onChange,
   onWebChange,
   minimumDate,
+  webMin,
 }: {
   label: string;
   display: string;
@@ -28,6 +29,7 @@ function PickerField({
   onChange: (d: Date) => void;
   onWebChange: (v: string) => void;
   minimumDate?: Date;
+  webMin?: string;
 }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
@@ -44,6 +46,7 @@ function PickerField({
         createElement('input', {
           type: mode,
           value: webValue,
+          min: webMin,
           onChange: (e: { target: { value: string } }) => e.target.value && onWebChange(e.target.value),
           style: {
             fontSize: 15,
@@ -102,6 +105,7 @@ export function DateField({
       value={parseDay(value)}
       webValue={value}
       minimumDate={minimum ? parseDay(minimum) : undefined}
+      webMin={minimum}
       onChange={(d) => onChange(toDayString(d))}
       onWebChange={onChange}
     />
