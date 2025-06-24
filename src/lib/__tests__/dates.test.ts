@@ -22,4 +22,10 @@ describe('dates', () => {
     expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2);
     expect(daysBetween('2026-10-26', '2026-10-19')).toBe(-7);
   });
+
+  it('counts both ends of a trip, minimum one day', () => {
+    expect(tripLength('2026-10-26', '2026-10-29')).toBe(4);
+    expect(tripLength('2026-10-26', '2026-10-26')).toBe(1);
+    expect(tripLength('2026-10-29', '2026-10-26')).toBe(1);
+  });
 });
