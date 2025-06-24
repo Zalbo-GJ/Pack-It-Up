@@ -14,7 +14,7 @@ import { StyleSheet, useColorScheme, type TextStyle, type ViewStyle } from 'reac
  * completion color (Secondary sage), `secondary` = the attention color
  * (Accent terracotta), `tertiary` = Tertiary sand. "Soft" variants are light
  * tints of the same hue for backgrounds; "Ink" variants are the readable text
- * shade. No gradients. Type pairs Instrument Serif with Plus Jakarta Sans.
+ * shade. No gradients. Type is Manrope throughout, ExtraBold for headlines.
  */
 
 const FOREST = '#2E3A2F';
@@ -104,24 +104,23 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 22, xxl: 30, xxxl: 44 }
 export const radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
 
 export const font = {
-  serif: 'InstrumentSerif_400Regular',
-  serifItalic: 'InstrumentSerif_400Regular_Italic',
-  regular: 'PlusJakartaSans_400Regular',
-  medium: 'PlusJakartaSans_500Medium',
-  semibold: 'PlusJakartaSans_600SemiBold',
-  bold: 'PlusJakartaSans_700Bold',
+  regular: 'Manrope_400Regular',
+  medium: 'Manrope_500Medium',
+  semibold: 'Manrope_600SemiBold',
+  bold: 'Manrope_700Bold',
+  extrabold: 'Manrope_800ExtraBold',
 } as const;
 
 /** Type scale. Use through the <T> component so every screen matches. */
 export const type = {
-  display: { fontFamily: font.serif, fontSize: 42, letterSpacing: -0.6, lineHeight: 46 },
-  title: { fontFamily: font.serif, fontSize: 32, letterSpacing: -0.4, lineHeight: 36 },
-  section: { fontFamily: font.serif, fontSize: 25, letterSpacing: -0.2, lineHeight: 30 },
-  heading: { fontFamily: font.semibold, fontSize: 15.5, letterSpacing: -0.1, lineHeight: 21 },
+  display: { fontFamily: font.extrabold, fontSize: 32, letterSpacing: -1, lineHeight: 38 },
+  title: { fontFamily: font.extrabold, fontSize: 27, letterSpacing: -0.8, lineHeight: 32 },
+  section: { fontFamily: font.extrabold, fontSize: 20, letterSpacing: -0.5, lineHeight: 25 },
+  heading: { fontFamily: font.bold, fontSize: 15.5, letterSpacing: -0.2, lineHeight: 21 },
   body: { fontFamily: font.medium, fontSize: 15, lineHeight: 21 },
   caption: { fontFamily: font.regular, fontSize: 12.5, lineHeight: 17 },
   label: { fontFamily: font.semibold, fontSize: 10, letterSpacing: 2, textTransform: 'uppercase' },
-  metric: { fontFamily: font.serif, fontSize: 56, letterSpacing: -1, lineHeight: 58 },
+  metric: { fontFamily: font.extrabold, fontSize: 44, letterSpacing: -1.5, lineHeight: 48 },
 } satisfies Record<string, TextStyle>;
 
 export type TypeVariant = keyof typeof type;
