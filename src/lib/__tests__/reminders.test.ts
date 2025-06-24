@@ -54,4 +54,9 @@ describe('upcomingReminders', () => {
     expect(list.map((r) => r.key)).toEqual(['miami-7', 'soon-1', 'miami-3', 'miami-1', 'miami-0']);
     expect(list[1].title).toBe('Soon · day before');
   });
+
+  it('includes the next daily check, rolling to tomorrow once today’s time has passed', () => {
+    const [daily] = upcomingReminders(state([], true));
+    expect(daily).toMatchObject({ kind: 'daily', at: new Date(2026, 9, 20, 7, 30) });
+  });
 });
