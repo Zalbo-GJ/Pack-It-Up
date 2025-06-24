@@ -27,4 +27,23 @@ describe('store', () => {
     expect(result.current.state.bundles.map((b) => b.name)).toContain('Hygiene Essentials');
     expect(result.current.state.daily.bundleId).toBeTruthy();
   });
+
+  it('creates and edits bundles and their items', async () => {
+    const { result } = await setup();
+    let bundleId = '';
+    await act(() => {
+      bundleId = result.current.createBundle('Beach Day', '🏖️').id;
+    });
+    await act(() => result.current.addItem(bundleId, '  Sunscreen  '));
+    const added = () => result.current.state.bundles.find((b) => b.id === bundleId)!;
+    expect(added().items).toHaveLength(1);
+    expect(added().items[0].name).toBe('Sunscreen');
+
+    const itemId = added().items[0].id;
+    await act(() => result.current.updateItem(bundleId, itemId, { perDays: 2, lastMinute: true }));
+    expect(added().items[0]).toMatchObject({ perDays: 2, lastMinute: true });
+
+    await act(() => result.current.removeItem(bundleId, itemId));
+    expect(added().items).toHaveLength(0);
+  });
 });
