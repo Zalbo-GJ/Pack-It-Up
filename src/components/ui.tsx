@@ -183,7 +183,7 @@ export function SunValue({ value, label }: { value: string | number; label?: str
   const c = useColors();
   return (
     <>
-      <T variant="metric" style={{ color: c.dusk, fontSize: 40, lineHeight: 42 }}>
+      <T variant="metric" style={{ color: c.dusk, fontSize: 32, lineHeight: 36 }}>
         {value}
       </T>
       {label ? (
