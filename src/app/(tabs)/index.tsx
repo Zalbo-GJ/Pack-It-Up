@@ -68,15 +68,9 @@ export default function HomeScreen() {
       />
       <View style={styles.body}>
         {next ? (
-          <>
-            <Animated.View entering={FadeInDown.duration(400)}>
-              <NextTripCard trip={next} />
-            </Animated.View>
-            <LastMinuteAlert trip={next} />
-            <Animated.View entering={FadeInDown.delay(80).duration(400)}>
-              <PackNext trip={next} />
-            </Animated.View>
-          </>
+          <Animated.View entering={FadeInDown.duration(400)}>
+            <NextTripCard trip={next} />
+          </Animated.View>
         ) : (
           <Card>
             <EmptyState
@@ -88,9 +82,18 @@ export default function HomeScreen() {
           </Card>
         )}
 
-        <Animated.View entering={FadeInDown.delay(140).duration(400)}>
+        <Animated.View entering={FadeInDown.delay(80).duration(400)}>
           <TodayCheck />
         </Animated.View>
+
+        {next && (
+          <>
+            <LastMinuteAlert trip={next} />
+            <Animated.View entering={FadeInDown.delay(140).duration(400)}>
+              <PackNext trip={next} />
+            </Animated.View>
+          </>
+        )}
 
         <Animated.View entering={FadeInDown.delay(200).duration(400)} style={styles.quickRow}>
           <QuickAction icon="airplane-outline" label="New trip" onPress={newTrip} />
@@ -276,7 +279,7 @@ function TodayCheck() {
       <View style={styles.todayHead}>
         <EmojiBadge emoji={bundle.emoji} size={40} bg={c.tertiarySoft} />
         <View style={{ flex: 1 }}>
-          <T variant="section" style={{ fontSize: 22, lineHeight: 26 }}>
+          <T variant="section" style={{ fontSize: 18, lineHeight: 23 }}>
             Before you head out
           </T>
           <T variant="caption" tone="muted">
@@ -365,7 +368,7 @@ function TripRow({ trip, dim, index = 0 }: { trip: Trip; dim?: boolean; index?: 
       <EmojiBadge emoji={emoji} size={44} bg={tileTint(c, index + 1)[0]} />
       <View style={{ flex: 1, gap: 6 }}>
         <View style={styles.rowTop}>
-          <T variant="section" numberOfLines={1} style={{ flex: 1, fontSize: 22, lineHeight: 26 }}>
+          <T variant="section" numberOfLines={1} style={{ flex: 1, fontSize: 18, lineHeight: 23 }}>
             {trip.name}
           </T>
           <T variant="caption" tone="primary" style={{ fontFamily: font.semibold }}>
