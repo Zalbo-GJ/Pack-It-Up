@@ -59,7 +59,7 @@ export default function DailyScreen() {
               <View style={styles.summary}>
                 <View style={{ flex: 1, gap: space.xs }}>
                   <Kicker>{complete ? 'All clear' : 'Before you go'}</Kicker>
-                  <T variant="title" tone="duskInk" style={{ fontSize: 26, lineHeight: 32 }}>
+                  <T variant="title" tone="duskInk">
                     {complete ? 'Out you go' : bundle ? `${items.length - done} to grab` : 'Pick a bundle'}
                   </T>
                   <T variant="caption" tone="duskMuted">
@@ -70,7 +70,7 @@ export default function DailyScreen() {
                   <SunValue value={complete ? '✓' : items.length - done} label={complete ? 'done' : 'left'} />
                 </Sun>
               </View>
-              <ProgressBar done={done} total={items.length} height={8} trackColor={c.duskTrack} fillColor={c.accent} />
+              <ProgressBar done={done} total={items.length} height={8} trackColor={c.duskTrack} fillColor={c.duskGold} />
             </DuskCard>
           </Animated.View>
 
