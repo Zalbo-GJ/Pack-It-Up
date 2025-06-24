@@ -80,4 +80,21 @@ describe('store', () => {
     await act(() => result.current.resetPacked(tripId));
     expect(trip().packed).toEqual({});
   });
+
+  it('removes a deleted bundle from trips and the daily check', async () => {
+    const { result } = await setup();
+    const dailyBundle = result.current.state.daily.bundleId!;
+    await act(async () => {
+      await result.current.saveTrip({
+        name: 'Work trip',
+        startDate: '2026-11-02',
+        endDate: '2026-11-03',
+        bundleIds: [dailyBundle],
+        reminderDays: [],
+      });
+    });
+    await act(() => result.current.deleteBundle(dailyBundle));
+    expect(result.current.state.trips[0].bundleIds).toEqual([]);
+    expect(result.current.state.daily.bundleId).toBeNull();
+  });
 });
