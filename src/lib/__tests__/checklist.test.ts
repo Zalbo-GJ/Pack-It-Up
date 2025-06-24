@@ -56,4 +56,11 @@ describe('buildChecklist', () => {
 });
 
 describe('packedProgress', () => {
+  it('counts packed entries against the merged list', () => {
+    const t = trip({ packed: { towel: true, sunscreen: true, ghost: true } });
+    expect(packedProgress(t, bundles)).toEqual({ done: 2, total: 4 });
+  });
+});
+
+describe('itemKey', () => {
 });
