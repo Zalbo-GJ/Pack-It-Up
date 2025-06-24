@@ -63,4 +63,7 @@ describe('packedProgress', () => {
 });
 
 describe('itemKey', () => {
+  it('ignores case and surrounding spaces', () => {
+    expect(itemKey('  Phone Charger ')).toBe('phone charger');
+  });
 });
