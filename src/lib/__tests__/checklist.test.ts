@@ -35,4 +35,9 @@ describe('buildChecklist', () => {
     expect(towels).toHaveLength(1);
     expect(towels[0]).toMatchObject({ name: 'Towel', bundleId: 'shower', sources: ['Shower Kit', 'Beach Day'] });
   });
+
+  it('keeps the largest quantity any bundle asks for', () => {
+    const towel = buildChecklist(trip(), bundles).find((e) => e.key === 'towel');
+    expect(towel?.quantity).toBe(2); // 1 per 2 days over 4 days
+  });
 });
