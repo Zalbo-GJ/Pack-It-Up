@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Pressable,
@@ -26,6 +25,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { haptics } from '@/lib/haptics';
+import { goBack } from '@/lib/navigation';
 import { elevated, font, radius, space, type, useColors, type Colors, type TypeVariant } from '@/lib/theme';
 
 const SPRING = { damping: 16, stiffness: 240 };
@@ -234,6 +234,7 @@ export function Button({
   return (
     <Tappable
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled }}
       disabled={disabled}
       haptic={false}
@@ -339,6 +340,7 @@ export function Chip({
   return (
     <Tappable
       accessibilityRole="checkbox"
+      accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
       scaleTo={0.94}
       onPress={onPress}
@@ -579,7 +581,6 @@ export function ScreenHeader({
   sheet?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <View style={[styles.header, { paddingTop: (sheet ? 0 : insets.top) + space.md }]}>
       {back ? (
