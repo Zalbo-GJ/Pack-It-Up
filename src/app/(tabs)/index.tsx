@@ -149,7 +149,7 @@ function NextTripCard({ trip }: { trip: Trip }) {
       <View style={styles.heroTop}>
         <View style={{ flex: 1, gap: space.xs }}>
           <Kicker>{complete ? 'Next trip · ready' : 'Next trip'}</Kicker>
-          <T variant="title" tone="duskInk" style={{ fontSize: 26, lineHeight: 32 }} numberOfLines={2}>
+          <T variant="title" tone="duskInk" numberOfLines={2}>
             {trip.name}
           </T>
           <T variant="caption" tone="duskMuted">
@@ -169,16 +169,16 @@ function NextTripCard({ trip }: { trip: Trip }) {
       </View>
 
       <View style={{ gap: space.md }}>
-        <ProgressBar done={done} total={total} height={8} trackColor={c.duskTrack} fillColor={complete ? c.accent : c.primary} />
+        <ProgressBar done={done} total={total} height={8} trackColor={c.duskTrack} fillColor={complete ? c.duskGold : c.duskSun} />
         <View style={styles.heroBottom}>
           <T variant="caption" tone="duskInk" style={{ fontFamily: font.semibold }}>
             {complete ? 'Everything packed ✓' : `${done} of ${total} packed`}
           </T>
-          <View style={[styles.heroCta, { backgroundColor: c.primary }]}>
-            <T variant="caption" tone="onPrimary" style={{ fontFamily: font.bold }}>
+          <View style={[styles.heroCta, { backgroundColor: c.duskInk }]}>
+            <T variant="caption" style={{ color: c.dusk, fontFamily: font.semibold }}>
               Open checklist
             </T>
-            <Ionicons name="arrow-forward" size={15} color={c.onPrimary} />
+            <Ionicons name="arrow-forward" size={14} color={c.dusk} />
           </View>
         </View>
       </View>
@@ -200,7 +200,7 @@ function LastMinuteAlert({ trip }: { trip: Trip }) {
         <Ionicons name="alarm" size={18} color="#FFFFFF" />
       </View>
       <View style={{ flex: 1 }}>
-        <T variant="heading" tone="secondary" style={{ fontSize: 15 }}>
+        <T variant="heading" tone="secondary">
           Don’t forget before you leave
         </T>
         <T variant="caption" tone="text">
@@ -274,9 +274,11 @@ function TodayCheck() {
   return (
     <Card style={{ gap: space.md }}>
       <View style={styles.todayHead}>
-        <EmojiBadge emoji={bundle.emoji} size={40} bg={c.accentSoft} />
+        <EmojiBadge emoji={bundle.emoji} size={40} bg={c.tertiarySoft} />
         <View style={{ flex: 1 }}>
-          <T variant="heading">Before you head out</T>
+          <T variant="section" style={{ fontSize: 22, lineHeight: 26 }}>
+            Before you head out
+          </T>
           <T variant="caption" tone="muted">
             {done === bundle.items.length ? 'All set for today ✓' : `${done} of ${bundle.items.length} today`}
           </T>
@@ -338,7 +340,7 @@ function Reminders() {
               <Ionicons name={r.kind === 'daily' ? 'sunny-outline' : 'notifications-outline'} size={16} color={c.secondaryInk} />
             </View>
             <View style={{ flex: 1 }}>
-              <T variant="body" style={{ fontSize: 15 }} numberOfLines={1}>
+              <T variant="body" numberOfLines={1}>
                 {r.title}
               </T>
               <T variant="caption" tone="muted">
@@ -363,7 +365,7 @@ function TripRow({ trip, dim, index = 0 }: { trip: Trip; dim?: boolean; index?: 
       <EmojiBadge emoji={emoji} size={44} bg={tileTint(c, index + 1)[0]} />
       <View style={{ flex: 1, gap: 6 }}>
         <View style={styles.rowTop}>
-          <T variant="heading" numberOfLines={1} style={{ flex: 1 }}>
+          <T variant="section" numberOfLines={1} style={{ flex: 1, fontSize: 22, lineHeight: 26 }}>
             {trip.name}
           </T>
           <T variant="caption" tone="primary" style={{ fontFamily: font.semibold }}>
