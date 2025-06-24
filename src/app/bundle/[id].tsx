@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutLeft, LinearTransition, ZoomIn } from 'react-native-reanimated';
@@ -18,6 +18,7 @@ import {
   Tappable,
 } from '@/components/ui';
 import { confirmDestructive } from '@/lib/confirm';
+import { goBack } from '@/lib/navigation';
 import { haptics } from '@/lib/haptics';
 import { useStore } from '@/lib/store';
 import { font, radius, space, type, useColors } from '@/lib/theme';
@@ -51,10 +52,12 @@ export default function BundleScreen() {
     );
   }
 
-  const submitItem = () => {
-    if (!draft.trim()) return;
+  // Return passes the field's own text: with fast typing, `draft` state can
+  // lag a keystroke behind and the item would be lost or merged.
+  const submitItem = (text: string = draft) => {
+    if (!text.trim()) return;
     haptics.select();
-    addItem(bundle.id, draft);
+    addItem(bundle.id, text);
     setDraft('');
   };
 
@@ -66,7 +69,7 @@ export default function BundleScreen() {
   const onDelete = () =>
     confirmDestructive(`Delete “${bundle.name}”?`, 'It will also be removed from any trips.', () => {
       deleteBundle(bundle.id);
-      router.back();
+      goBack();
     });
 
   return (
@@ -133,6 +136,7 @@ export default function BundleScreen() {
                 style={[type.body, styles.itemName, { color: c.text }]}
               />
               <Tappable
+                accessibilityRole="button"
                 accessibilityLabel="Change quantity"
                 scaleTo={0.9}
                 onPress={() => cycleQuantity(item)}
@@ -143,6 +147,7 @@ export default function BundleScreen() {
                 </T>
               </Tappable>
               <Tappable
+                accessibilityRole="button"
                 accessibilityLabel="Pack at the last minute"
                 accessibilityState={{ checked: item.lastMinute }}
                 scaleTo={0.88}
@@ -173,8 +178,11 @@ export default function BundleScreen() {
             <TextInput
               value={draft}
               onChangeText={setDraft}
-              onSubmitEditing={submitItem}
+              onSubmitEditing={(e) => submitItem(e.nativeEvent.text)}
+              // Keep the field focused after Return so items can be added in a row.
+              // `submitBehavior` covers iOS/Android; web only honours `blurOnSubmit`.
               submitBehavior="submit"
+              blurOnSubmit={false}
               returnKeyType="done"
               placeholder="Add an item…"
               placeholderTextColor={c.faint}
@@ -183,7 +191,7 @@ export default function BundleScreen() {
             />
             {draft.trim() ? (
               <Animated.View entering={ZoomIn.springify()}>
-                <Pressable onPress={submitItem} hitSlop={8} style={[styles.addBtn, { backgroundColor: c.primary }]}>
+                <Pressable onPress={() => submitItem()} hitSlop={8} style={[styles.addBtn, { backgroundColor: c.primary }]}>
                   <T variant="label" tone="onPrimary">Add</T>
                 </Pressable>
               </Animated.View>
