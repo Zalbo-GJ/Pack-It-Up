@@ -16,4 +16,10 @@ describe('dates', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
   });
+
+  it('counts whole days, including across DST changes', () => {
+    expect(daysBetween('2026-10-19', '2026-10-26')).toBe(7);
+    expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2);
+    expect(daysBetween('2026-10-26', '2026-10-19')).toBe(-7);
+  });
 });
