@@ -47,4 +47,13 @@ describe('buildChecklist', () => {
     const threeDays = buildChecklist(trip({ bundleIds: ['beach'], endDate: '2026-10-28' }), bundles);
     expect(threeDays.find((e) => e.key === 'towel')?.quantity).toBe(2); // ceil(3 / 2)
   });
+
+  it('marks last-minute items and skips blank names and missing bundles', () => {
+    const list = buildChecklist(trip({ bundleIds: ['shower', 'beach', 'deleted'] }), bundles);
+    expect(list.find((e) => e.key === 'shampoo')?.lastMinute).toBe(true);
+    expect(list.map((e) => e.key)).toEqual(['towel', 'soap', 'shampoo', 'sunscreen']);
+  });
+});
+
+describe('packedProgress', () => {
 });
