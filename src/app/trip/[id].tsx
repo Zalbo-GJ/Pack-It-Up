@@ -157,7 +157,7 @@ export default function TripChecklistScreen() {
                           bg={group.id === 'last-minute' ? c.secondarySoft : tileTint(c, gi)[0]}
                         />
                         <View style={{ flex: 1 }}>
-                          <T variant="section" style={{ fontSize: 22, lineHeight: 26 }}>
+                          <T variant="section" style={{ fontSize: 18, lineHeight: 23 }}>
                             {group.title}
                           </T>
                           <T variant="caption" tone="muted">
