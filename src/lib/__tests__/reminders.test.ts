@@ -59,4 +59,15 @@ describe('upcomingReminders', () => {
     const [daily] = upcomingReminders(state([], true));
     expect(daily).toMatchObject({ kind: 'daily', at: new Date(2026, 9, 20, 7, 30) });
   });
+
+  it('ignores trips that have ended and respects the limit', () => {
+    const list = upcomingReminders(
+      state([
+        trip({ id: 'past', startDate: '2026-10-01', endDate: '2026-10-05', reminderDays: [0] }),
+        trip({ id: 'next', reminderDays: [3, 1, 0] }),
+      ]),
+      2,
+    );
+    expect(list.map((r) => r.key)).toEqual(['next-3', 'next-1']);
+  });
 });
