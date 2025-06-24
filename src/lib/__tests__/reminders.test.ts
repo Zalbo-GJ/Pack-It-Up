@@ -41,4 +41,17 @@ describe('upcomingReminders', () => {
     jest.setSystemTime(new Date(2026, 9, 19, 14, 0)); // Mon 19 Oct, 2pm
   });
   afterEach(() => jest.useRealTimers());
+
+  it('lists future reminders soonest first and drops ones already past', () => {
+    const list = upcomingReminders(
+      state([
+        trip({ id: 'miami', name: 'Miami', reminderDays: [7, 3, 1, 0] }), // 7 days before = Oct 19 6pm
+        // 3 days before was Oct 18 (past); the day before is Oct 20, 6pm.
+        trip({ id: 'soon', name: 'Soon', startDate: '2026-10-21', endDate: '2026-10-22', reminderDays: [3, 1] }),
+      ]),
+      10,
+    );
+    expect(list.map((r) => r.key)).toEqual(['miami-7', 'soon-1', 'miami-3', 'miami-1', 'miami-0']);
+    expect(list[1].title).toBe('Soon · day before');
+  });
 });
