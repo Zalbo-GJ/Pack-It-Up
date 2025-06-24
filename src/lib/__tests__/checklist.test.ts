@@ -1,0 +1,38 @@
+import { buildChecklist, itemKey, packedProgress } from '../checklist';
+import type { Bundle, Item, Trip } from '../types';
+
+let id = 0;
+const item = (name: string, opts: Partial<Item> = {}): Item => ({
+  id: `i${++id}`,
+  name,
+  perDays: null,
+  lastMinute: false,
+  ...opts,
+});
+const bundle = (bid: string, name: string, items: Item[]): Bundle => ({ id: bid, name, emoji: '📦', items });
+const trip = (overrides: Partial<Trip> = {}): Trip => ({
+  id: 't1',
+  name: 'Trip',
+  startDate: '2026-10-26',
+  endDate: '2026-10-29', // 4 days
+  bundleIds: ['shower', 'beach'],
+  reminderDays: [],
+  packed: {},
+  notificationIds: [],
+  ...overrides,
+});
+
+const bundles = [
+  bundle('shower', 'Shower Kit', [item('Towel'), item('Soap'), item('Shampoo', { lastMinute: true })]),
+  bundle('beach', 'Beach Day', [item(' towel ', { perDays: 2 }), item('Sunscreen'), item('   ')]),
+  bundle('clothes', 'Clothes', [item('Socks', { perDays: 1 })]),
+];
+
+describe('buildChecklist', () => {
+  it('merges items that appear in several bundles into one entry', () => {
+    const list = buildChecklist(trip(), bundles);
+    const towels = list.filter((e) => e.key === 'towel');
+    expect(towels).toHaveLength(1);
+    expect(towels[0]).toMatchObject({ name: 'Towel', bundleId: 'shower', sources: ['Shower Kit', 'Beach Day'] });
+  });
+});
