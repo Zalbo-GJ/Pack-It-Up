@@ -23,6 +23,7 @@ import {
 } from '@/components/ui';
 import { buildChecklist, type ChecklistEntry } from '@/lib/checklist';
 import { confirmDestructive } from '@/lib/confirm';
+import { goBack } from '@/lib/navigation';
 import { countdownLabel, formatDay, tripLength } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { useStore } from '@/lib/store';
@@ -77,7 +78,7 @@ export default function TripChecklistScreen() {
   const onDelete = () =>
     confirmDestructive(`Delete “${trip.name}”?`, 'Its reminders will be cancelled.', () => {
       deleteTrip(trip.id);
-      router.back();
+      goBack();
     });
 
   return (
