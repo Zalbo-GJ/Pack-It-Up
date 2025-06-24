@@ -28,4 +28,11 @@ describe('dates', () => {
     expect(tripLength('2026-10-26', '2026-10-26')).toBe(1);
     expect(tripLength('2026-10-29', '2026-10-26')).toBe(1);
   });
+
+  it('labels the countdown', () => {
+    expect(countdownLabel('2026-10-26')).toBe('in 7 days');
+    expect(countdownLabel('2026-10-20')).toBe('tomorrow');
+    expect(countdownLabel('2026-10-19')).toBe('today');
+    expect(countdownLabel('2026-10-10')).toBe('underway');
+  });
 });
