@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { T } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
-import { radius, space, useColors } from '@/lib/theme';
+import { font, radius, space, useColors } from '@/lib/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -15,7 +15,7 @@ const ICONS: Record<string, [IconName, IconName]> = {
   daily: ['sunny', 'sunny-outline'],
 };
 
-/** Bottom bar; the active tab gets a soft primary pill behind its icon. */
+/** Quiet bottom bar; the active tab is drawn in ink with a small terracotta dot. */
 export function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -45,10 +45,11 @@ export function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps)
             }}
             style={styles.item}
           >
-            <View style={[styles.pill, focused && { backgroundColor: c.primarySoft }]}>
-              <Ionicons name={focused ? on : off} size={22} color={focused ? c.primaryInk : c.muted} />
+            <View style={styles.pill}>
+              <Ionicons name={focused ? on : off} size={22} color={focused ? c.ink : c.faint} />
+              {focused && <View style={[styles.dot, { backgroundColor: c.secondary }]} />}
             </View>
-            <T variant="caption" tone={focused ? 'primary' : 'muted'} style={{ fontSize: 11, fontFamily: 'SpaceGrotesk_600SemiBold' }}>
+            <T variant="caption" tone={focused ? 'text' : 'faint'} style={{ fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 0.3 }}>
               {title}
             </T>
           </Pressable>
@@ -62,4 +63,5 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.sm },
   item: { flex: 1, alignItems: 'center', gap: 2 },
   pill: { width: 56, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 2, right: 14, width: 5, height: 5, borderRadius: 3 },
 });
