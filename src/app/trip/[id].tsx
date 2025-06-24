@@ -102,7 +102,7 @@ export default function TripChecklistScreen() {
               <View style={styles.summary}>
                 <View style={{ flex: 1, gap: space.xs }}>
                   <Kicker>{complete ? 'Ready to go' : 'Packing'}</Kicker>
-                  <T variant="title" tone="duskInk" style={{ fontSize: 26, lineHeight: 32 }}>
+                  <T variant="title" tone="duskInk">
                     {complete ? 'All packed' : `${entries.length - done} to go`}
                   </T>
                   <T variant="caption" tone="duskMuted">
@@ -124,7 +124,7 @@ export default function TripChecklistScreen() {
                 total={entries.length}
                 height={8}
                 trackColor={c.duskTrack}
-                fillColor={complete ? c.accent : c.primary}
+                fillColor={complete ? c.duskGold : c.duskSun}
               />
             </DuskCard>
           </Animated.View>
@@ -157,7 +157,9 @@ export default function TripChecklistScreen() {
                           bg={group.id === 'last-minute' ? c.secondarySoft : tileTint(c, gi)[0]}
                         />
                         <View style={{ flex: 1 }}>
-                          <T variant="heading">{group.title}</T>
+                          <T variant="section" style={{ fontSize: 22, lineHeight: 26 }}>
+                            {group.title}
+                          </T>
                           <T variant="caption" tone="muted">
                             {groupDone} of {group.entries.length} packed
                           </T>
