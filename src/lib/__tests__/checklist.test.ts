@@ -40,4 +40,11 @@ describe('buildChecklist', () => {
     const towel = buildChecklist(trip(), bundles).find((e) => e.key === 'towel');
     expect(towel?.quantity).toBe(2); // 1 per 2 days over 4 days
   });
+
+  it('scales per-day items with trip length, rounding up', () => {
+    const socks = buildChecklist(trip({ bundleIds: ['clothes'] }), bundles)[0];
+    expect(socks.quantity).toBe(4);
+    const threeDays = buildChecklist(trip({ bundleIds: ['beach'], endDate: '2026-10-28' }), bundles);
+    expect(threeDays.find((e) => e.key === 'towel')?.quantity).toBe(2); // ceil(3 / 2)
+  });
 });
