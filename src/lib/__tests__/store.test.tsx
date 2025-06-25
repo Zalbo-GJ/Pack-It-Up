@@ -97,4 +97,22 @@ describe('store', () => {
     expect(result.current.state.trips[0].bundleIds).toEqual([]);
     expect(result.current.state.daily.bundleId).toBeNull();
   });
+
+  it('deletes a trip and cancels its reminders', async () => {
+    const { result } = await setup();
+    let tripId = '';
+    await act(async () => {
+      tripId = await result.current.saveTrip({
+        name: 'Gone',
+        startDate: '2026-10-30',
+        endDate: '2026-10-31',
+        bundleIds: [],
+        reminderDays: [1],
+      });
+    });
+    const ids = result.current.state.trips[0].notificationIds;
+    await act(() => result.current.deleteTrip(tripId));
+    expect(result.current.state.trips).toHaveLength(0);
+    expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(ids[0]);
+  });
 });
