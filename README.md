@@ -11,6 +11,13 @@ Never forget the toothbrush again. Build reusable **bundles** of things you alwa
 - **Reminders** — 1 week / 3 days / day before (6 pm) and morning of (7 am).
 - **Daily check** — a repeating "before you head out" reminder with a checklist that resets every day.
 
+### v2
+
+- **Trip templates & smart picks** — pick Beach, City break, Business, Camping or Ski to pre-select bundles and get suggested extras for that kind of trip.
+- **Weather-aware packing** — add a destination; the trip shows the forecast (Open-Meteo, no API key) and suggests rain gear, warm layers or sun protection with one-tap add.
+- **Forgot-it log** — log what you forgot on a trip; it's added to a bundle for next time and suggested when you plan new trips.
+- **Shopping list** — tap the cart on any checklist item (or add directly on Home) for things to buy before you leave.
+
 ## Run it
 
 Requires Node 22+ (`nvm use` picks it up from `.nvmrc`).
@@ -26,17 +33,19 @@ Then scan the QR code with **Expo Go** on your phone (same Wi-Fi). Press `w` to 
 
 ```
 src/app/            screens (Expo Router — every file is a route)
-  (tabs)/           Trips, Bundles, Daily tabs
+  (tabs)/           Home, Bundles, Daily tabs
   bundle/[id].tsx   bundle editor
   trip/edit.tsx     create / edit a trip
   trip/[id].tsx     packing checklist
-src/lib/            store (AsyncStorage), checklist merge logic, notifications, dates
+src/lib/            store (AsyncStorage), checklist merge, templates, weather, notifications, dates
+src/lib/__tests__/  unit tests for the logic and store
 src/components/     shared UI and date/time pickers
 ```
 
 ## Checks
 
 ```bash
+npm test
 npx tsc --noEmit
 npx expo lint
 ```
