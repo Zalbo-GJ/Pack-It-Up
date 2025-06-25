@@ -138,4 +138,19 @@ describe('store', () => {
     });
     expect(result.current.state.daily.notificationId).toBeNull();
   });
+
+  it('persists to storage and loads it back', async () => {
+    const first = await setup();
+    await act(() => {
+      first.result.current.createBundle('Camping', '⛺');
+    });
+    await waitFor(async () => {
+      const raw = await AsyncStorage.getItem('pack-it-up/state/v1');
+      expect(raw).toContain('Camping');
+    });
+    await first.unmount();
+
+    const second = await setup();
+    expect(second.result.current.state.bundles.map((b) => b.name)).toContain('Camping');
+  });
 });
