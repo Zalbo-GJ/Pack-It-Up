@@ -126,4 +126,16 @@ describe('store', () => {
     expect(result.current.state.daily.checked).toEqual({ wallet: true });
     expect(result.current.state.daily.checkedOn).toBe('2026-10-20');
   });
+
+  it('turns the daily reminder on and off', async () => {
+    const { result } = await setup();
+    await act(async () => {
+      await result.current.updateDaily({ enabled: true, hour: 8, minute: 15 });
+    });
+    expect(result.current.state.daily.notificationId).toMatch(/^notif-/);
+    await act(async () => {
+      await result.current.updateDaily({ enabled: false });
+    });
+    expect(result.current.state.daily.notificationId).toBeNull();
+  });
 });
