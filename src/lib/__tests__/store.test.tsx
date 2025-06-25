@@ -115,4 +115,15 @@ describe('store', () => {
     expect(result.current.state.trips).toHaveLength(0);
     expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(ids[0]);
   });
+
+  it('resets daily ticks on a new day', async () => {
+    const { result } = await setup();
+    await act(() => result.current.toggleDailyChecked('keys'));
+    expect(result.current.state.daily.checked).toEqual({ keys: true });
+
+    jest.setSystemTime(new Date(2026, 9, 20, 8, 0));
+    await act(() => result.current.toggleDailyChecked('wallet'));
+    expect(result.current.state.daily.checked).toEqual({ wallet: true });
+    expect(result.current.state.daily.checkedOn).toBe('2026-10-20');
+  });
 });
