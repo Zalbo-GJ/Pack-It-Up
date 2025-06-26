@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { CardButton, EmojiBadge, IconButton, ScreenHeader, T, Tappable } from '@/components/ui';
+import { Card, CardButton, EmojiBadge, IconButton, ScreenHeader, SectionHeader, T, Tappable } from '@/components/ui';
+import { formatDay } from '@/lib/dates';
 import { useStore } from '@/lib/store';
 import { font, radius, space, tileTint, useColors } from '@/lib/theme';
 import type { Bundle } from '@/lib/types';
@@ -48,7 +49,47 @@ export default function BundlesScreen() {
           </Tappable>
         </Animated.View>
       </View>
+      <ForgotLog />
     </ScrollView>
+  );
+}
+
+/** Everything you've logged as forgotten, so the list can be tidied. */
+function ForgotLog() {
+  const c = useColors();
+  const { state, dismissForgotten } = useStore();
+  if (state.forgotten.length === 0) return null;
+  return (
+    <View style={{ paddingHorizontal: space.xl, gap: space.md }}>
+      <SectionHeader title="Forgot-it log" />
+      <Card style={{ paddingVertical: space.xs }}>
+        {state.forgotten.map((f, i) => {
+          const bundle = state.bundles.find((b) => b.id === f.bundleId);
+          return (
+            <View key={f.id} style={[styles.logRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.border }]}>
+              <View style={{ flex: 1 }}>
+                <T variant="body">{f.name}</T>
+                <T variant="caption" tone="muted">
+                  Forgot on {f.tripName} · {formatDay(f.loggedOn)}
+                  {bundle ? ` · now in ${bundle.name}` : ''}
+                </T>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${f.name} from the log`}
+                hitSlop={8}
+                onPress={() => dismissForgotten(f.id)}
+              >
+                <Ionicons name="close" size={18} color={c.faint} />
+              </Pressable>
+            </View>
+          );
+        })}
+      </Card>
+      <T variant="caption" tone="muted">
+        Logged items are suggested when you plan your next trip.
+      </T>
+    </View>
   );
 }
 
@@ -90,4 +131,5 @@ const styles = StyleSheet.create({
   count: { minWidth: 28, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3, alignItems: 'center' },
   newTile: { borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   newIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  logRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
 });
