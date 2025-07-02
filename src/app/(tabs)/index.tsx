@@ -23,6 +23,7 @@ import {
   T,
   type IconName,
 } from '@/components/ui';
+import { ShoppingCard } from '@/components/ShoppingCard';
 import { buildChecklist, itemKey, packedProgress } from '@/lib/checklist';
 import { countdownLabel, daysBetween, formatDay, formatTime, toDayString, today, tripLength } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
@@ -95,6 +96,10 @@ export default function HomeScreen() {
           </>
         )}
 
+        <Animated.View entering={FadeInDown.delay(170).duration(400)}>
+          <ShoppingCard />
+        </Animated.View>
+
         <Animated.View entering={FadeInDown.delay(200).duration(400)} style={styles.quickRow}>
           <QuickAction icon="airplane-outline" label="New trip" onPress={newTrip} />
           <QuickAction icon="cube-outline" label="New bundle" onPress={newBundle} />
@@ -159,6 +164,7 @@ function NextTripCard({ trip }: { trip: Trip }) {
             {formatDay(trip.startDate)} → {formatDay(trip.endDate)}
           </T>
           <T variant="caption" tone="duskMuted">
+            {trip.destination ? `${trip.destination.name} · ` : ''}
             {tripLength(trip.startDate, trip.endDate)} days · {trip.bundleIds.length} bundles
           </T>
         </View>
