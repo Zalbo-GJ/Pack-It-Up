@@ -5,6 +5,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
 
 import { Confetti } from '@/components/Confetti';
+import { ForgotCard } from '@/components/ForgotCard';
+import { WeatherCard } from '@/components/WeatherCard';
 import {
   Button,
   Card,
@@ -21,7 +23,7 @@ import {
   SunValue,
   T,
 } from '@/components/ui';
-import { buildChecklist, type ChecklistEntry } from '@/lib/checklist';
+import { buildChecklist, EXTRAS_ID, EXTRAS_LABEL, itemKey, type ChecklistEntry } from '@/lib/checklist';
 import { confirmDestructive } from '@/lib/confirm';
 import { goBack } from '@/lib/navigation';
 import { countdownLabel, formatDay, tripLength } from '@/lib/dates';
@@ -34,7 +36,7 @@ type Group = { id: string; title: string; emoji: string; entries: ChecklistEntry
 export default function TripChecklistScreen() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, togglePacked, resetPacked, deleteTrip } = useStore();
+  const { state, togglePacked, resetPacked, deleteTrip, toggleNeedToBuy } = useStore();
   const trip = state.trips.find((t) => t.id === id);
   const [hidePacked, setHidePacked] = useState(false);
   const [burst, setBurst] = useState(0);
@@ -70,10 +72,14 @@ export default function TripChecklistScreen() {
     const items = entries.filter((e) => e.bundleId === bundleId && !e.lastMinute);
     if (items.length) groups.push({ id: bundle.id, title: bundle.name, emoji: bundle.emoji, entries: items });
   }
+  const extras = entries.filter((e) => e.bundleId === EXTRAS_ID && !e.lastMinute);
+  if (extras.length) groups.push({ id: EXTRAS_ID, title: EXTRAS_LABEL, emoji: '✨', entries: extras });
   const lastMinute = entries.filter((e) => e.lastMinute);
   if (lastMinute.length) {
     groups.push({ id: 'last-minute', title: 'Right before you leave', emoji: '⏰', entries: lastMinute });
   }
+
+  const buying = new Set(state.shopping.filter((s) => s.tripId === trip.id).map((s) => itemKey(s.name)));
 
   const onDelete = () =>
     confirmDestructive(`Delete “${trip.name}”?`, 'Its reminders will be cancelled.', () => {
@@ -130,6 +136,8 @@ export default function TripChecklistScreen() {
             </DuskCard>
           </Animated.View>
 
+          <WeatherCard trip={trip} />
+
           {entries.length === 0 ? (
             <EmptyState emoji="📭" title="Nothing to pack" body="The bundles on this trip have no items yet." />
           ) : (
@@ -182,11 +190,19 @@ export default function TripChecklistScreen() {
                           >
                             <CheckRow
                               label={e.name}
-                              detail={e.sources.length > 1 ? `Also in ${e.sources.slice(1).join(', ')}` : undefined}
+                              detail={
+                                buying.has(e.key)
+                                  ? 'On your shopping list'
+                                  : e.sources.length > 1
+                                    ? `Also in ${e.sources.slice(1).join(', ')}`
+                                    : undefined
+                              }
                               badge={e.quantity > 1 ? `×${e.quantity}` : undefined}
                               checked={!!trip.packed[e.key]}
                               onToggle={() => togglePacked(trip.id, e.key)}
                               last={i === visible.length - 1}
+                              buying={buying.has(e.key)}
+                              onBuy={() => toggleNeedToBuy(trip.id, e.name)}
                             />
                           </Animated.View>
                         ))}
@@ -202,6 +218,8 @@ export default function TripChecklistScreen() {
               })}
             </>
           )}
+
+          <ForgotCard trip={trip} />
 
           <View style={{ gap: space.md, marginTop: space.md }}>
             {done > 0 && (
