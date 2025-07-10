@@ -291,3 +291,49 @@ function BackupCard() {
     </Card>
   );
 }
+
+function ActionButton({ label, icon, filled, onPress }: { label: string; icon?: IconName; filled?: boolean; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => {
+        haptics.select();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.action,
+        filled ? { backgroundColor: c.ink, borderColor: c.ink } : { borderColor: c.border },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      {icon && <Ionicons name={icon} size={16} color={filled ? c.onInk : c.text} />}
+      <T variant="caption" style={{ fontFamily: font.semibold, color: filled ? c.onInk : c.text }}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: 48 },
+  body: { paddingHorizontal: space.xl, gap: space.lg },
+  stats: { flexDirection: 'row', gap: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
+  pill: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6 },
+  warn: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  toolRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  toolIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', gap: space.sm },
+  action: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingVertical: space.md,
+  },
+});
