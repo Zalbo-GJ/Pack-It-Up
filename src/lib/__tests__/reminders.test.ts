@@ -16,6 +16,8 @@ const trip = (overrides: Partial<Trip>): Trip => ({
 const state = (trips: Trip[], dailyEnabled = false): AppState => ({
   bundles: [],
   trips,
+  forgotten: [],
+  shopping: [],
   daily: {
     enabled: dailyEnabled,
     hour: 7,
