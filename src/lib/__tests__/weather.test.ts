@@ -45,4 +45,10 @@ describe('helpers', () => {
     expect(preferredUnit('en-GB')).toBe('°C');
     expect(preferredUnit('am-ET')).toBe('°C');
   });
+
+  it('describes weather codes', () => {
+    expect(describeWeather(0).label).toBe('Clear');
+    expect(describeWeather(63).label).toBe('Rain');
+    expect(describeWeather(75).label).toBe('Snow');
+  });
 });
