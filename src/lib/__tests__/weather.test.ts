@@ -33,4 +33,11 @@ describe('weatherSuggestions', () => {
     expect(items([day({ max: 88, min: 70 })], '°F')).toEqual(['Sunglasses', 'Sun hat', 'Sunscreen']);
     expect(items([day({ uv: 8 })])).toEqual(['Sunscreen']);
   });
+
+  it('suggests boots when snow is forecast', () => {
+    expect(items([day({ code: 73, min: -4, max: 1 })])).toEqual(['Waterproof boots', 'Warm coat', 'Gloves']);
+  });
+});
+
+describe('helpers', () => {
 });
