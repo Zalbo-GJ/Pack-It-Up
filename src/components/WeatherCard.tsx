@@ -208,3 +208,13 @@ function Suggestions({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  prompt: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  days: { gap: space.sm },
+  day: { width: 62, alignItems: 'center', gap: 2, paddingVertical: space.md, borderRadius: radius.md },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
+  added: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: radius.pill, paddingVertical: 7, paddingHorizontal: 12 },
+});
