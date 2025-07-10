@@ -21,4 +21,11 @@ describe('templates', () => {
     expect(new Set(TEMPLATES.map((t) => t.type)).size).toBe(TEMPLATES.length);
     for (const t of TEMPLATES) expect(t.picks.length).toBeGreaterThan(0);
   });
+
+  it('skips picks already covered by selected bundles or added to the trip', () => {
+    const city = templateFor('city')!;
+    // Tech & Chargers already has a power bank.
+    const picks = suggestedPicks(city, bundles, [id('Tech & Chargers')], ['umbrella']);
+    expect(picks).toEqual(['Comfortable shoes', 'Day bag', 'Reusable bottle']);
+  });
 });
