@@ -139,6 +139,59 @@ describe('store', () => {
     expect(result.current.state.daily.notificationId).toBeNull();
   });
 
+  it('adds and removes one-off trip extras without duplicates', async () => {
+    const { result } = await setup();
+    let tripId = '';
+    await act(async () => {
+      tripId = await result.current.saveTrip({
+        name: 'Beach', startDate: '2026-11-02', endDate: '2026-11-05', bundleIds: [], reminderDays: [],
+      });
+    });
+    await act(() => result.current.addTripExtra(tripId, 'Sunscreen'));
+    await act(() => result.current.addTripExtra(tripId, ' sunscreen '));
+    const extras = () => result.current.state.trips[0].extras ?? [];
+    expect(extras().map((i) => i.name)).toEqual(['Sunscreen']);
+    await act(() => result.current.removeTripExtra(tripId, extras()[0].id));
+    expect(extras()).toEqual([]);
+  });
+
+  it('logs forgotten items and adds them to the chosen bundle once', async () => {
+    const { result } = await setup();
+    const tech = result.current.state.bundles.find((b) => b.name === 'Tech & Chargers')!;
+    await act(() => result.current.logForgotten({ name: 'Laptop charger', tripName: 'Tokyo', bundleId: tech.id }));
+    await act(() => result.current.logForgotten({ name: 'laptop charger', tripName: 'Paris', bundleId: tech.id }));
+    const techNow = result.current.state.bundles.find((b) => b.id === tech.id)!;
+    expect(techNow.items.filter((i) => i.name.toLowerCase() === 'laptop charger')).toHaveLength(1);
+    expect(result.current.state.forgotten.map((f) => f.tripName)).toEqual(['Paris', 'Tokyo']);
+
+    await act(() => result.current.dismissForgotten(result.current.state.forgotten[0].id));
+    expect(result.current.state.forgotten).toHaveLength(1);
+  });
+
+  it('manages the shopping list and need-to-buy toggles', async () => {
+    const { result } = await setup();
+    await act(() => result.current.toggleNeedToBuy('trip1', 'Toothpaste'));
+    await act(() => result.current.addShopping('Batteries', null));
+    expect(result.current.state.shopping.map((i) => i.name)).toEqual(['Toothpaste', 'Batteries']);
+
+    await act(() => result.current.toggleNeedToBuy('trip1', 'toothpaste'));
+    expect(result.current.state.shopping.map((i) => i.name)).toEqual(['Batteries']);
+
+    await act(() => result.current.toggleShopping(result.current.state.shopping[0].id));
+    expect(result.current.state.shopping[0].bought).toBe(true);
+    await act(() => result.current.clearBought());
+    expect(result.current.state.shopping).toEqual([]);
+  });
+
+  it('upgrades data saved before v2', async () => {
+    const old = { bundles: [], trips: [], daily: { enabled: false, hour: 7, minute: 30, bundleId: null, checkedOn: '2026-10-19', checked: {}, notificationId: null } };
+    await AsyncStorage.setItem('pack-it-up/state/v1', JSON.stringify(old));
+    const { result } = await setup();
+    expect(result.current.state.forgotten).toEqual([]);
+    expect(result.current.state.shopping).toEqual([]);
+    expect(result.current.state.bundles).toEqual([]);
+  });
+
   it('persists to storage and loads it back', async () => {
     const first = await setup();
     await act(() => {
