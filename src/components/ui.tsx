@@ -461,6 +461,8 @@ export function CheckRow({
   onToggle,
   badge,
   last,
+  buying,
+  onBuy,
 }: {
   label: string;
   detail?: string;
@@ -468,6 +470,9 @@ export function CheckRow({
   onToggle: () => void;
   badge?: string;
   last?: boolean;
+  /** Whether the item is on the shopping list; shows a cart toggle when onBuy is set. */
+  buying?: boolean;
+  onBuy?: () => void;
 }) {
   const c = useColors();
   return (
@@ -498,6 +503,21 @@ export function CheckRow({
             {badge}
           </T>
         </View>
+      ) : null}
+      {onBuy ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={buying ? `Remove ${label} from shopping list` : `Need to buy ${label}`}
+          accessibilityState={{ selected: buying }}
+          hitSlop={8}
+          onPress={() => {
+            haptics.select();
+            onBuy();
+          }}
+          style={[styles.buy, buying && { backgroundColor: c.secondarySoft }]}
+        >
+          <Ionicons name={buying ? 'cart' : 'cart-outline'} size={17} color={buying ? c.secondaryInk : c.faint} />
+        </Pressable>
       ) : null}
     </Pressable>
   );
@@ -692,6 +712,7 @@ const styles = StyleSheet.create({
   segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 10 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 15 },
   badge: { borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 2 },
+  buy: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   track: { borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
   sectionRow: {
