@@ -1,5 +1,5 @@
 import { tripLength } from './dates';
-import type { Bundle, Trip } from './types';
+import type { Bundle, Item, Trip } from './types';
 
 export type ChecklistEntry = {
   key: string;
@@ -14,6 +14,10 @@ export type ChecklistEntry = {
 
 export const itemKey = (name: string) => name.trim().toLowerCase();
 
+/** Group id and source label for items added to a single trip. */
+export const EXTRAS_ID = 'extras';
+export const EXTRAS_LABEL = 'Just for this trip';
+
 /**
  * Merges every bundle on the trip into one list. An item that appears in
  * several bundles (e.g. a towel in "Shower Kit" and "Beach Day") shows once,
@@ -23,9 +27,14 @@ export function buildChecklist(trip: Trip, bundles: Bundle[]): ChecklistEntry[] 
   const days = tripLength(trip.startDate, trip.endDate);
   const byKey = new Map<string, ChecklistEntry>();
 
+  const sources: { id: string; name: string; items: Item[] }[] = [];
   for (const bundleId of trip.bundleIds) {
     const bundle = bundles.find((b) => b.id === bundleId);
-    if (!bundle) continue;
+    if (bundle) sources.push(bundle);
+  }
+  if (trip.extras?.length) sources.push({ id: EXTRAS_ID, name: EXTRAS_LABEL, items: trip.extras });
+
+  for (const bundle of sources) {
     for (const item of bundle.items) {
       const key = itemKey(item.name);
       if (!key) continue;
