@@ -145,3 +145,66 @@ export function WeatherCard({ trip }: { trip: Trip }) {
     </Card>
   );
 }
+
+function Suggestions({
+  items,
+  packedKeys,
+  onAdd,
+}: {
+  items: { item: string; reason: string }[];
+  packedKeys: Set<string>;
+  onAdd: (name: string) => void;
+}) {
+  const c = useColors();
+  if (items.length === 0) {
+    return (
+      <T variant="caption" tone="muted">
+        Mild and dry — nothing extra to pack for the weather.
+      </T>
+    );
+  }
+  return (
+    <View>
+      <T variant="label" tone="muted" style={{ marginBottom: space.xs }}>
+        Suggested for this weather
+      </T>
+      {items.map((s, i) => {
+        const added = packedKeys.has(itemKey(s.item));
+        return (
+          <View key={s.item} style={[styles.suggestion, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.border }]}>
+            <View style={{ flex: 1 }}>
+              <T variant="body">{s.item}</T>
+              <T variant="caption" tone="muted">
+                {s.reason}
+              </T>
+            </View>
+            {added ? (
+              <View style={styles.added}>
+                <Ionicons name="checkmark" size={15} color={c.accentInk} />
+                <T variant="caption" tone="accent" style={{ fontFamily: font.semibold }}>
+                  On your list
+                </T>
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Add ${s.item} to this trip`}
+                hitSlop={6}
+                onPress={() => {
+                  haptics.select();
+                  onAdd(s.item);
+                }}
+                style={[styles.addBtn, { backgroundColor: c.ink }]}
+              >
+                <Ionicons name="add" size={15} color={c.onInk} />
+                <T variant="caption" style={{ color: c.onInk, fontFamily: font.semibold }}>
+                  Add
+                </T>
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
