@@ -40,4 +40,9 @@ describe('weatherSuggestions', () => {
 });
 
 describe('helpers', () => {
+  it('uses Fahrenheit only for US locales', () => {
+    expect(preferredUnit('en-US')).toBe('°F');
+    expect(preferredUnit('en-GB')).toBe('°C');
+    expect(preferredUnit('am-ET')).toBe('°C');
+  });
 });
