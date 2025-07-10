@@ -16,13 +16,28 @@ export type Bundle = {
   items: Item[];
 };
 
+export type TripType = 'beach' | 'city' | 'business' | 'camping' | 'ski';
+
+/** A place picked from the city search; coordinates drive the forecast. */
+export type Destination = {
+  name: string;
+  /** Region / country line shown under the name. */
+  detail: string;
+  latitude: number;
+  longitude: number;
+};
+
 /** Dates are stored as local calendar days: "YYYY-MM-DD". */
 export type Trip = {
   id: string;
   name: string;
   startDate: string;
   endDate: string;
+  type?: TripType;
+  destination?: Destination;
   bundleIds: string[];
+  /** One-off items for just this trip (smart picks, weather suggestions). */
+  extras?: Item[];
   /** Days before the start date to send a reminder (0 = morning of). */
   reminderDays: number[];
   /** Checklist key -> packed. */
@@ -41,8 +56,29 @@ export type DailySettings = {
   notificationId: string | null;
 };
 
+/** Something you forgot on a trip, so it can be suggested next time. */
+export type ForgotEntry = {
+  id: string;
+  name: string;
+  tripName: string;
+  /** "YYYY-MM-DD" it was logged. */
+  loggedOn: string;
+  /** The bundle it was added to, if any. */
+  bundleId: string | null;
+};
+
+export type ShoppingItem = {
+  id: string;
+  name: string;
+  /** Trip it's needed for, if any (shown as "for Tokyo"). */
+  tripId: string | null;
+  bought: boolean;
+};
+
 export type AppState = {
   bundles: Bundle[];
   trips: Trip[];
   daily: DailySettings;
+  forgotten: ForgotEntry[];
+  shopping: ShoppingItem[];
 };
