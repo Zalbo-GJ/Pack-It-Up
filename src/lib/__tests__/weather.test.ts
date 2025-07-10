@@ -22,4 +22,9 @@ describe('weatherSuggestions', () => {
     expect(s.map((x) => x.item)).toEqual(['Umbrella', 'Rain jacket']);
     expect(s[0].reason).toBe('Rain likely on 2 days');
   });
+
+  it('suggests warm things for cold trips and a layer for cool ones', () => {
+    expect(items([day({ min: 2 })])).toEqual(['Warm coat', 'Gloves']);
+    expect(items([day({ min: 10 })])).toEqual(['Warm layer']);
+  });
 });
