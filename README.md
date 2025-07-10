@@ -18,6 +18,16 @@ Never forget the toothbrush again. Build reusable **bundles** of things you alwa
 - **Forgot-it log** — log what you forgot on a trip; it's added to a bundle for next time and suggested when you plan new trips.
 - **Shopping list** — tap the cart on any checklist item (or add directly on Home) for things to buy before you leave.
 
+### v3
+
+- **Return-trip mode** — once a trip starts, "Coming home" repacks with easy-to-forget things (chargers, toiletries) first; finishing the trip records what went unused.
+- **Insights** — trips taken, days away, most-forgotten items, and things packed but never used (with one-tap removal).
+- **Quick-add** — type or dictate "sunscreen, flip flops and a hat" into any add field to add several items at once.
+- **Calendar import** — finds flights, hotels and multi-day events in your calendar and offers to plan them.
+- **Travel documents** — flight numbers and booking codes per trip, tap to copy; passport-expiry warnings.
+- **Bundle library** — ready-made bundles (baby, gym, festival, business, ski, first aid, pets, beach).
+- **Backup & restore** — export everything to a file and restore it on another phone.
+
 ## Run it
 
 Requires Node 22+ (`nvm use` picks it up from `.nvmrc`).
@@ -33,11 +43,13 @@ Then scan the QR code with **Expo Go** on your phone (same Wi-Fi). Press `w` to 
 
 ```
 src/app/            screens (Expo Router — every file is a route)
-  (tabs)/           Home, Bundles, Daily tabs
+  (tabs)/           Home, Bundles, Daily, You tabs
+  library.tsx       bundle library
+  calendar.tsx      calendar import
   bundle/[id].tsx   bundle editor
   trip/edit.tsx     create / edit a trip
   trip/[id].tsx     packing checklist
-src/lib/            store (AsyncStorage), checklist merge, templates, weather, notifications, dates
+src/lib/            store (AsyncStorage), checklist, templates, weather, insights, backup, notifications, dates
 src/lib/__tests__/  unit tests for the logic and store
 src/components/     shared UI and date/time pickers
 ```
