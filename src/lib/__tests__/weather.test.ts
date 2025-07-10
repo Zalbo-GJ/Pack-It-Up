@@ -27,4 +27,10 @@ describe('weatherSuggestions', () => {
     expect(items([day({ min: 2 })])).toEqual(['Warm coat', 'Gloves']);
     expect(items([day({ min: 10 })])).toEqual(['Warm layer']);
   });
+
+  it('suggests sun protection for heat or high UV, in either unit', () => {
+    expect(items([day({ max: 31 })])).toEqual(['Sunglasses', 'Sun hat', 'Sunscreen']);
+    expect(items([day({ max: 88, min: 70 })], '°F')).toEqual(['Sunglasses', 'Sun hat', 'Sunscreen']);
+    expect(items([day({ uv: 8 })])).toEqual(['Sunscreen']);
+  });
 });
