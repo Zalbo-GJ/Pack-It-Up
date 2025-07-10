@@ -198,3 +198,96 @@ function PassportCard() {
     </Card>
   );
 }
+
+function Tool({ icon, title, body, onPress }: { icon: IconName; title: string; body: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <CardButton accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={styles.toolRow}>
+      <View style={[styles.toolIcon, { backgroundColor: c.tertiarySoft }]}>
+        <Ionicons name={icon} size={20} color={c.text} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T variant="heading">{title}</T>
+        <T variant="caption" tone="muted">
+          {body}
+        </T>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={c.faint} />
+    </CardButton>
+  );
+}
+
+/** Export everything to a file, or restore from one. */
+function BackupCard() {
+  const c = useColors();
+  const { state, importState } = useStore();
+  const [message, setMessage] = useState<{ tone: 'accent' | 'secondary'; text: string } | null>(null);
+  const [pending, setPending] = useState<ReturnType<typeof parseBackup> | null>(null);
+
+  const onExport = async () => {
+    try {
+      await shareTextFile(backupFileName(), makeBackup(state));
+      setMessage({ tone: 'accent', text: 'Backup ready — save it somewhere safe, like Files or iCloud Drive.' });
+    } catch {
+      setMessage({ tone: 'secondary', text: 'Couldn’t create the backup. Please try again.' });
+    }
+  };
+
+  const onPick = async () => {
+    setMessage(null);
+    try {
+      const text = await pickTextFile();
+      if (text === null) return;
+      setPending(parseBackup(text));
+    } catch (e) {
+      setMessage({ tone: 'secondary', text: (e as Error).message || 'Couldn’t read that file.' });
+    }
+  };
+
+  const onRestore = async () => {
+    if (!pending) return;
+    await importState(pending);
+    haptics.success();
+    setPending(null);
+    setMessage({ tone: 'accent', text: 'Restored. Your bundles, trips and reminders are back.' });
+  };
+
+  return (
+    <Card style={{ gap: space.md }}>
+      <View style={styles.toolRow}>
+        <View style={[styles.toolIcon, { backgroundColor: c.tertiarySoft }]}>
+          <Ionicons name="cloud-download-outline" size={20} color={c.text} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T variant="heading">Backup & restore</T>
+          <T variant="caption" tone="muted">
+            Keep a copy of everything, or move to a new phone.
+          </T>
+        </View>
+      </View>
+
+      {pending ? (
+        <View style={{ gap: space.sm }}>
+          <T variant="caption" style={{ color: c.text }}>
+            Replace everything on this phone with the backup ({pending.bundles?.length ?? 0} bundles, {pending.trips?.length ?? 0} trips)? This can’t be undone.
+          </T>
+          <View style={styles.actions}>
+            <ActionButton label="Cancel" onPress={() => setPending(null)} />
+            <ActionButton label="Restore" filled onPress={onRestore} />
+          </View>
+        </View>
+      ) : (
+        <View style={styles.actions}>
+          <ActionButton label="Export backup" icon="share-outline" onPress={onExport} />
+          <ActionButton label="Restore" icon="folder-open-outline" onPress={onPick} />
+        </View>
+      )}
+
+      {message && (
+        <T variant="caption" tone={message.tone}>
+          {message.text}
+        </T>
+      )}
+    </Card>
+  );
+}
