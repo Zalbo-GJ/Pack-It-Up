@@ -49,8 +49,10 @@ export default function HomeScreen() {
   const [showPast, setShowPast] = useState(false);
 
   const sorted = [...state.trips].sort((a, b) => a.startDate.localeCompare(b.startDate));
-  const upcoming = sorted.filter((t) => t.endDate >= today());
-  const past = sorted.filter((t) => t.endDate < today()).reverse();
+  // A trip marked finished counts as past even before its end date.
+  const isPast = (t: Trip) => !!t.finishedOn || t.endDate < today();
+  const upcoming = sorted.filter((t) => !isPast(t));
+  const past = sorted.filter(isPast).reverse();
   const [next, ...later] = upcoming;
 
   const newBundle = () => {
