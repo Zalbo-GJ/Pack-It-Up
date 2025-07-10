@@ -55,6 +55,15 @@ describe('buildChecklist', () => {
   });
 });
 
+describe('trip extras', () => {
+  it('adds one-off items as their own group and merges duplicates with bundles', () => {
+    const t = trip({ bundleIds: ['shower'], extras: [item('Swimsuit'), item('towel')] });
+    const list = buildChecklist(t, bundles);
+    expect(list.find((e) => e.key === 'swimsuit')).toMatchObject({ bundleId: 'extras', sources: ['Just for this trip'] });
+    expect(list.filter((e) => e.key === 'towel')).toHaveLength(1);
+  });
+});
+
 describe('packedProgress', () => {
   it('counts packed entries against the merged list', () => {
     const t = trip({ packed: { towel: true, sunscreen: true, ghost: true } });
