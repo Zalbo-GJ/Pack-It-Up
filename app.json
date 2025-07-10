@@ -28,7 +28,14 @@
         "expo-notifications",
         {}
       ],
-      "expo-font"
+      "expo-font",
+      "expo-sharing",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Pack It Up looks at your calendar to find upcoming trips you might want to pack for."
+        }
+      ]
     ],
     "scheme": "packitup",
     "experiments": {
