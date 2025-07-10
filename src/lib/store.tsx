@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { itemKey } from './checklist';
 import { today } from './dates';
 import { newId } from './id';
 import {
@@ -12,6 +13,19 @@ import { seedState } from './seed';
 import type { AppState, Bundle, DailySettings, Item, Trip } from './types';
 
 const STORAGE_KEY = 'pack-it-up/state/v1';
+
+/** Fills in fields added after a user's data was first saved. */
+function migrate(saved: Partial<AppState>): AppState {
+  const fresh = seedState();
+  return {
+    ...fresh,
+    ...saved,
+    forgotten: saved.forgotten ?? [],
+    shopping: saved.shopping ?? [],
+  } as AppState;
+}
+
+const newItem = (name: string): Item => ({ id: newId(), name: name.trim(), perDays: null, lastMinute: false });
 
 type Store = {
   state: AppState;
@@ -28,6 +42,18 @@ type Store = {
   deleteTrip: (id: string) => void;
   togglePacked: (tripId: string, key: string) => void;
   resetPacked: (tripId: string) => void;
+  addTripExtra: (tripId: string, name: string) => void;
+  removeTripExtra: (tripId: string, itemId: string) => void;
+  // Forgot-it log
+  logForgotten: (entry: { name: string; tripName: string; bundleId: string | null }) => void;
+  dismissForgotten: (id: string) => void;
+  // Shopping list
+  addShopping: (name: string, tripId: string | null) => void;
+  toggleShopping: (id: string) => void;
+  removeShopping: (id: string) => void;
+  clearBought: () => void;
+  /** Adds the item to the shopping list for this trip, or removes it if it's already there. */
+  toggleNeedToBuy: (tripId: string, name: string) => void;
   // Daily
   updateDaily: (patch: Partial<Omit<DailySettings, 'checked' | 'checkedOn' | 'notificationId'>>) => Promise<void>;
   toggleDailyChecked: (key: string) => void;
@@ -47,7 +73,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
-        if (raw) setState(JSON.parse(raw) as AppState);
+        if (raw) setState(migrate(JSON.parse(raw) as Partial<AppState>));
       })
       .catch(() => {})
       .finally(() => setReady(true));
@@ -87,8 +113,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }));
       },
       addItem(bundleId, name) {
-        const item: Item = { id: newId(), name: name.trim(), perDays: null, lastMinute: false };
-        mapBundle(bundleId, (b) => ({ ...b, items: [...b.items, item] }));
+        mapBundle(bundleId, (b) => ({ ...b, items: [...b.items, newItem(name)] }));
       },
       updateItem(bundleId, itemId, patch) {
         mapBundle(bundleId, (b) => ({
@@ -120,13 +145,70 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       deleteTrip(id) {
         const trip = stateRef.current.trips.find((t) => t.id === id);
         if (trip) cancelTripReminders(trip).catch(() => {});
-        setState((s) => ({ ...s, trips: s.trips.filter((t) => t.id !== id) }));
+        setState((s) => ({
+          ...s,
+          trips: s.trips.filter((t) => t.id !== id),
+          // Keep what still needs buying, just no longer tied to a trip.
+          shopping: s.shopping.map((i) => (i.tripId === id ? { ...i, tripId: null } : i)),
+        }));
       },
       togglePacked(tripId, key) {
         mapTrip(tripId, (t) => ({ ...t, packed: { ...t.packed, [key]: !t.packed[key] } }));
       },
       resetPacked(tripId) {
         mapTrip(tripId, (t) => ({ ...t, packed: {} }));
+      },
+      addTripExtra(tripId, name) {
+        if (!name.trim()) return;
+        mapTrip(tripId, (t) =>
+          (t.extras ?? []).some((i) => itemKey(i.name) === itemKey(name))
+            ? t
+            : { ...t, extras: [...(t.extras ?? []), newItem(name)] },
+        );
+      },
+      removeTripExtra(tripId, itemId) {
+        mapTrip(tripId, (t) => ({ ...t, extras: (t.extras ?? []).filter((i) => i.id !== itemId) }));
+      },
+
+      logForgotten({ name, tripName, bundleId }) {
+        if (!name.trim()) return;
+        setState((s) => {
+          const bundles = bundleId
+            ? s.bundles.map((b) =>
+                b.id === bundleId && !b.items.some((i) => itemKey(i.name) === itemKey(name))
+                  ? { ...b, items: [...b.items, newItem(name)] }
+                  : b,
+              )
+            : s.bundles;
+          const entry = { id: newId(), name: name.trim(), tripName, loggedOn: today(), bundleId };
+          return { ...s, bundles, forgotten: [entry, ...s.forgotten] };
+        });
+      },
+      dismissForgotten(id) {
+        setState((s) => ({ ...s, forgotten: s.forgotten.filter((f) => f.id !== id) }));
+      },
+
+      addShopping(name, tripId) {
+        if (!name.trim()) return;
+        const item = { id: newId(), name: name.trim(), tripId, bought: false };
+        setState((s) => ({ ...s, shopping: [...s.shopping, item] }));
+      },
+      toggleShopping(id) {
+        setState((s) => ({ ...s, shopping: s.shopping.map((i) => (i.id === id ? { ...i, bought: !i.bought } : i)) }));
+      },
+      removeShopping(id) {
+        setState((s) => ({ ...s, shopping: s.shopping.filter((i) => i.id !== id) }));
+      },
+      clearBought() {
+        setState((s) => ({ ...s, shopping: s.shopping.filter((i) => !i.bought) }));
+      },
+      toggleNeedToBuy(tripId, name) {
+        setState((s) => {
+          const match = s.shopping.find((i) => i.tripId === tripId && itemKey(i.name) === itemKey(name));
+          return match
+            ? { ...s, shopping: s.shopping.filter((i) => i.id !== match.id) }
+            : { ...s, shopping: [...s.shopping, { id: newId(), name: name.trim(), tripId, bought: false }] };
+        });
       },
 
       async updateDaily(patch) {
