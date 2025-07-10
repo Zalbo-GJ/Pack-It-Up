@@ -84,3 +84,46 @@ export async function fetchForecast(
     })),
   };
 }
+
+export type WeatherSuggestion = { item: string; reason: string };
+
+const toC = (t: number, unit: '°C' | '°F') => (unit === '°F' ? ((t - 32) * 5) / 9 : t);
+
+/** Items worth packing given the forecast. Thresholds are in °C. */
+export function weatherSuggestions(forecast: Forecast): WeatherSuggestion[] {
+  const { days, unit } = forecast;
+  if (days.length === 0) return [];
+  const coldest = Math.min(...days.map((d) => toC(d.min, unit)));
+  const hottest = Math.max(...days.map((d) => toC(d.max, unit)));
+  const wetDays = days.filter((d) => d.rain >= 50).length;
+  const maxUv = Math.max(...days.map((d) => d.uv));
+  const snowy = days.some((d) => d.code >= 71 && d.code <= 86);
+
+  const out: WeatherSuggestion[] = [];
+  if (wetDays > 0) {
+    const why = `Rain likely on ${wetDays} ${wetDays === 1 ? 'day' : 'days'}`;
+    out.push({ item: 'Umbrella', reason: why }, { item: 'Rain jacket', reason: why });
+  }
+  if (snowy) out.push({ item: 'Waterproof boots', reason: 'Snow in the forecast' });
+  if (coldest <= 5) {
+    out.push({ item: 'Warm coat', reason: 'Lows near freezing' }, { item: 'Gloves', reason: 'Lows near freezing' });
+  } else if (coldest <= 12) {
+    out.push({ item: 'Warm layer', reason: 'Cool evenings' });
+  }
+  if (hottest >= 27) {
+    out.push({ item: 'Sunglasses', reason: 'Hot days ahead' }, { item: 'Sun hat', reason: 'Hot days ahead' });
+  }
+  if (maxUv >= 6 || hottest >= 27) out.push({ item: 'Sunscreen', reason: `UV up to ${Math.round(maxUv)}` });
+  return out;
+}
+
+/** Short words for Open-Meteo's WMO weather codes. */
+export function describeWeather(code: number): { label: string; emoji: string } {
+  if (code === 0) return { label: 'Clear', emoji: '☀️' };
+  if (code <= 2) return { label: 'Partly cloudy', emoji: '⛅' };
+  if (code === 3) return { label: 'Cloudy', emoji: '☁️' };
+  if (code <= 48) return { label: 'Fog', emoji: '🌫️' };
+  if (code <= 67 || (code >= 80 && code <= 82)) return { label: 'Rain', emoji: '🌧️' };
+  if (code <= 86) return { label: 'Snow', emoji: '❄️' };
+  return { label: 'Storms', emoji: '⛈️' };
+}
