@@ -147,3 +147,54 @@ function Insights() {
     </>
   );
 }
+
+function PassportCard() {
+  const c = useColors();
+  const { state, setPassportExpiry } = useStore();
+  const expiry = state.profile.passportExpiry;
+  const soon = expiry && expiry < addDays(today(), 183);
+
+  return (
+    <Card style={{ gap: space.sm }}>
+      {expiry ? (
+        <>
+          <DateField label="Expires" value={expiry} onChange={setPassportExpiry} />
+          {soon && (
+            <View style={styles.warn}>
+              <Ionicons name="alert-circle" size={16} color={c.secondaryInk} />
+              <T variant="caption" tone="secondary" style={{ flex: 1 }}>
+                {expiry < today() ? 'Expired' : 'Expires'} {formatFullDay(expiry)} — many countries need 6 months left. Consider renewing.
+              </T>
+            </View>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Remove passport date"
+            hitSlop={6}
+            onPress={() => setPassportExpiry(null)}
+          >
+            <T variant="caption" tone="muted" style={{ textDecorationLine: 'underline' }}>
+              Remove date
+            </T>
+          </Pressable>
+        </>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add passport expiry"
+          onPress={() => setPassportExpiry(addDays(today(), 365 * 5))}
+          style={styles.toolRow}
+        >
+          <Ionicons name="id-card-outline" size={22} color={c.text} />
+          <View style={{ flex: 1 }}>
+            <T variant="heading">Add passport expiry</T>
+            <T variant="caption" tone="muted">
+              We’ll warn you before trips if it’s running out.
+            </T>
+          </View>
+          <Ionicons name="add" size={20} color={c.faint} />
+        </Pressable>
+      )}
+    </Card>
+  );
+}
