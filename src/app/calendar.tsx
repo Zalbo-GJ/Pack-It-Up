@@ -113,3 +113,52 @@ export default function CalendarImportScreen() {
     </ScrollView>
   );
 }
+
+function CandidateCard({ candidate }: { candidate: TripCandidate }) {
+  const c = useColors();
+  const days = tripLength(candidate.startDate, candidate.endDate);
+  return (
+    <Card style={styles.candidate}>
+      <View style={[styles.dateBox, { backgroundColor: c.tertiarySoft }]}>
+        <T variant="label" tone="muted" style={{ fontSize: 9 }}>
+          {formatDay(candidate.startDate).split(',')[0]}
+        </T>
+        <T variant="section" style={{ fontSize: 20, lineHeight: 24 }}>
+          {new Date(`${candidate.startDate}T00:00:00`).getDate()}
+        </T>
+      </View>
+      <View style={{ flex: 1 }}>
+        <T variant="heading">{candidate.name}</T>
+        <T variant="caption" tone="muted">
+          {formatDay(candidate.startDate)}
+          {days > 1 ? ` → ${formatDay(candidate.endDate)}` : ''} · {candidate.why}
+        </T>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Plan ${candidate.name}`}
+        onPress={() =>
+          router.push({
+            pathname: '/trip/edit',
+            params: { name: candidate.name, start: candidate.startDate, end: candidate.endDate },
+          })
+        }
+        style={[styles.plan, { backgroundColor: c.ink }]}
+      >
+        <Ionicons name="add" size={15} color={c.onInk} />
+        <T variant="caption" style={{ color: c.onInk, fontFamily: font.semibold }}>
+          Plan
+        </T>
+      </Pressable>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: 48 },
+  body: { paddingHorizontal: space.xl, gap: space.md },
+  center: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxl },
+  candidate: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  dateBox: { width: 48, height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 14 },
+});
