@@ -6,6 +6,8 @@ import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 
 
 import { Confetti } from '@/components/Confetti';
 import { ForgotCard } from '@/components/ForgotCard';
+import { FinishedBanner, ReturnTrip } from '@/components/ReturnTrip';
+import { TripDocsCard } from '@/components/TripDocsCard';
 import { WeatherCard } from '@/components/WeatherCard';
 import {
   Button,
@@ -26,8 +28,10 @@ import {
 import { buildChecklist, EXTRAS_ID, EXTRAS_LABEL, itemKey, type ChecklistEntry } from '@/lib/checklist';
 import { confirmDestructive } from '@/lib/confirm';
 import { goBack } from '@/lib/navigation';
-import { countdownLabel, formatDay, tripLength } from '@/lib/dates';
+import { countdownLabel, formatDay, today, tripLength } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
+import { passportWarning } from '@/lib/passport';
+import { canGoHome } from '@/lib/returnTrip';
 import { useStore } from '@/lib/store';
 import { space, tileTint, useColors } from '@/lib/theme';
 
@@ -39,6 +43,8 @@ export default function TripChecklistScreen() {
   const { state, togglePacked, resetPacked, deleteTrip, toggleNeedToBuy } = useStore();
   const trip = state.trips.find((t) => t.id === id);
   const [hidePacked, setHidePacked] = useState(false);
+  // Once the trip has started, open on the "coming home" repack list.
+  const [mode, setMode] = useState<'going' | 'home'>(() => (trip && canGoHome(trip) ? 'home' : 'going'));
   const [burst, setBurst] = useState(0);
 
   const entries = trip ? buildChecklist(trip, state.bundles) : [];
@@ -79,6 +85,9 @@ export default function TripChecklistScreen() {
     groups.push({ id: 'last-minute', title: 'Right before you leave', emoji: '⏰', entries: lastMinute });
   }
 
+  const started = trip.startDate <= today();
+  const passport = passportWarning(state.profile.passportExpiry, trip);
+
   const buying = new Set(state.shopping.filter((s) => s.tripId === trip.id).map((s) => itemKey(s.name)));
 
   const onDelete = () =>
@@ -92,7 +101,9 @@ export default function TripChecklistScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <ScreenHeader
           back="back"
-          subtitle={`${tripLength(trip.startDate, trip.endDate)} days · leaving ${countdownLabel(trip.startDate)}`}
+          subtitle={`${tripLength(trip.startDate, trip.endDate)} days · ${
+            trip.finishedOn ? 'finished' : started ? 'underway' : `leaving ${countdownLabel(trip.startDate)}`
+          }`}
           title={trip.name}
           right={
             <IconButton
@@ -104,120 +115,147 @@ export default function TripChecklistScreen() {
         />
 
         <View style={styles.body}>
-          <Animated.View entering={FadeInDown.duration(400)}>
-            <DuskCard>
-              <View style={styles.summary}>
-                <View style={{ flex: 1, gap: space.xs }}>
-                  <Kicker>{complete ? 'Ready to go' : 'Packing'}</Kicker>
-                  <T variant="title" tone="duskInk">
-                    {complete ? 'All packed' : `${entries.length - done} to go`}
-                  </T>
-                  <T variant="caption" tone="duskMuted">
-                    {formatDay(trip.startDate)} → {formatDay(trip.endDate)}
-                  </T>
-                  <T variant="caption" tone="duskMuted">
-                    {done} of {entries.length} items · {groups.length} groups
-                  </T>
-                </View>
-                <Sun>
-                  <SunValue
-                    value={entries.length ? Math.round((done / entries.length) * 100) : 0}
-                    label="% packed"
-                  />
-                </Sun>
-              </View>
-              <ProgressBar
-                done={done}
-                total={entries.length}
-                height={8}
-                trackColor={c.duskTrack}
-                fillColor={complete ? c.duskGold : c.duskSun}
-              />
-            </DuskCard>
-          </Animated.View>
+          {trip.finishedOn && <FinishedBanner trip={trip} />}
 
-          <WeatherCard trip={trip} />
+          {passport && !trip.finishedOn && (
+            <Card style={[styles.warning, { backgroundColor: c.secondarySoft, borderColor: c.secondarySoft }]}>
+              <Ionicons name="alert-circle" size={20} color={c.secondaryInk} />
+              <T variant="caption" style={{ flex: 1, color: c.text }}>
+                {passport.message}
+              </T>
+            </Card>
+          )}
 
-          {entries.length === 0 ? (
-            <EmptyState emoji="📭" title="Nothing to pack" body="The bundles on this trip have no items yet." />
+          {(started || trip.finishedOn) && (
+            <Segment
+              options={['Packing', 'Coming home']}
+              value={mode === 'home' ? 1 : 0}
+              onChange={(i) => setMode(i === 1 ? 'home' : 'going')}
+            />
+          )}
+
+          {mode === 'home' ? (
+            <ReturnTrip trip={trip} />
           ) : (
             <>
-              <Segment
-                options={['All items', 'Still to pack']}
-                value={hidePacked ? 1 : 0}
-                onChange={(i) => setHidePacked(i === 1)}
-              />
+              <Animated.View entering={FadeInDown.duration(400)}>
+                <DuskCard>
+                  <View style={styles.summary}>
+                    <View style={{ flex: 1, gap: space.xs }}>
+                      <Kicker>{complete ? 'Ready to go' : 'Packing'}</Kicker>
+                      <T variant="title" tone="duskInk">
+                        {complete ? 'All packed' : `${entries.length - done} to go`}
+                      </T>
+                      <T variant="caption" tone="duskMuted">
+                        {formatDay(trip.startDate)} → {formatDay(trip.endDate)}
+                      </T>
+                      <T variant="caption" tone="duskMuted">
+                        {done} of {entries.length} items · {groups.length} groups
+                      </T>
+                    </View>
+                    <Sun>
+                      <SunValue
+                        value={entries.length ? Math.round((done / entries.length) * 100) : 0}
+                        label="% packed"
+                      />
+                    </Sun>
+                  </View>
+                  <ProgressBar
+                    done={done}
+                    total={entries.length}
+                    height={8}
+                    trackColor={c.duskTrack}
+                    fillColor={complete ? c.duskGold : c.duskSun}
+                  />
+                </DuskCard>
+              </Animated.View>
 
-              {groups.map((group, gi) => {
-                const visible = hidePacked ? group.entries.filter((e) => !trip.packed[e.key]) : group.entries;
-                const groupDone = group.entries.filter((e) => trip.packed[e.key]).length;
-                const groupComplete = groupDone === group.entries.length;
-                return (
-                  <Animated.View
-                    key={group.id}
-                    entering={FadeInDown.delay(80 + gi * 60).duration(400)}
-                    layout={LinearTransition.springify().damping(18)}
-                  >
-                    <Card style={{ gap: space.md, paddingBottom: space.xs }}>
-                      <View style={styles.groupHeader}>
-                        <EmojiBadge
-                          emoji={group.emoji}
-                          size={44}
-                          bg={group.id === 'last-minute' ? c.secondarySoft : tileTint(c, gi)[0]}
-                        />
-                        <View style={{ flex: 1 }}>
-                          <T variant="section" style={{ fontSize: 18, lineHeight: 23 }}>
-                            {group.title}
-                          </T>
-                          <T variant="caption" tone="muted">
-                            {groupDone} of {group.entries.length} packed
-                          </T>
-                        </View>
-                        {groupComplete && (
-                          <Animated.View entering={ZoomIn.springify()}>
-                            <Ionicons name="checkmark-circle" size={26} color={c.accent} />
-                          </Animated.View>
-                        )}
-                      </View>
-                      <ProgressBar done={groupDone} total={group.entries.length} />
-                      <View>
-                        {visible.map((e, i) => (
-                          <Animated.View
-                            key={e.key}
-                            entering={FadeIn.duration(200)}
-                            exiting={FadeOut.duration(200)}
-                            layout={LinearTransition.duration(220)}
-                          >
-                            <CheckRow
-                              label={e.name}
-                              detail={
-                                buying.has(e.key)
-                                  ? 'On your shopping list'
-                                  : e.sources.length > 1
-                                    ? `Also in ${e.sources.slice(1).join(', ')}`
-                                    : undefined
-                              }
-                              badge={e.quantity > 1 ? `×${e.quantity}` : undefined}
-                              checked={!!trip.packed[e.key]}
-                              onToggle={() => togglePacked(trip.id, e.key)}
-                              last={i === visible.length - 1}
-                              buying={buying.has(e.key)}
-                              onBuy={() => toggleNeedToBuy(trip.id, e.name)}
+              <WeatherCard trip={trip} />
+
+              {entries.length === 0 ? (
+                <EmptyState emoji="📭" title="Nothing to pack" body="The bundles on this trip have no items yet." />
+              ) : (
+                <>
+                  <Segment
+                    options={['All items', 'Still to pack']}
+                    value={hidePacked ? 1 : 0}
+                    onChange={(i) => setHidePacked(i === 1)}
+                  />
+
+                  {groups.map((group, gi) => {
+                    const visible = hidePacked ? group.entries.filter((e) => !trip.packed[e.key]) : group.entries;
+                    const groupDone = group.entries.filter((e) => trip.packed[e.key]).length;
+                    const groupComplete = groupDone === group.entries.length;
+                    return (
+                      <Animated.View
+                        key={group.id}
+                        entering={FadeInDown.delay(80 + gi * 60).duration(400)}
+                        layout={LinearTransition.springify().damping(18)}
+                      >
+                        <Card style={{ gap: space.md, paddingBottom: space.xs }}>
+                          <View style={styles.groupHeader}>
+                            <EmojiBadge
+                              emoji={group.emoji}
+                              size={44}
+                              bg={group.id === 'last-minute' ? c.secondarySoft : tileTint(c, gi)[0]}
                             />
-                          </Animated.View>
-                        ))}
-                        {visible.length === 0 && (
-                          <T variant="caption" tone="accent" style={{ paddingVertical: space.md }}>
-                            ✓ Everything here is packed
-                          </T>
-                        )}
-                      </View>
-                    </Card>
-                  </Animated.View>
-                );
-              })}
+                            <View style={{ flex: 1 }}>
+                              <T variant="section" style={{ fontSize: 18, lineHeight: 23 }}>
+                                {group.title}
+                              </T>
+                              <T variant="caption" tone="muted">
+                                {groupDone} of {group.entries.length} packed
+                              </T>
+                            </View>
+                            {groupComplete && (
+                              <Animated.View entering={ZoomIn.springify()}>
+                                <Ionicons name="checkmark-circle" size={26} color={c.accent} />
+                              </Animated.View>
+                            )}
+                          </View>
+                          <ProgressBar done={groupDone} total={group.entries.length} />
+                          <View>
+                            {visible.map((e, i) => (
+                              <Animated.View
+                                key={e.key}
+                                entering={FadeIn.duration(200)}
+                                exiting={FadeOut.duration(200)}
+                                layout={LinearTransition.duration(220)}
+                              >
+                                <CheckRow
+                                  label={e.name}
+                                  detail={
+                                    buying.has(e.key)
+                                      ? 'On your shopping list'
+                                      : e.sources.length > 1
+                                        ? `Also in ${e.sources.slice(1).join(', ')}`
+                                        : undefined
+                                  }
+                                  badge={e.quantity > 1 ? `×${e.quantity}` : undefined}
+                                  checked={!!trip.packed[e.key]}
+                                  onToggle={() => togglePacked(trip.id, e.key)}
+                                  last={i === visible.length - 1}
+                                  buying={buying.has(e.key)}
+                                  onBuy={() => toggleNeedToBuy(trip.id, e.name)}
+                                />
+                              </Animated.View>
+                            ))}
+                            {visible.length === 0 && (
+                              <T variant="caption" tone="accent" style={{ paddingVertical: space.md }}>
+                                ✓ Everything here is packed
+                              </T>
+                            )}
+                          </View>
+                        </Card>
+                      </Animated.View>
+                    );
+                  })}
+                </>
+              )}
             </>
           )}
+
+          <TripDocsCard trip={trip} />
 
           <ForgotCard trip={trip} />
 
@@ -239,4 +277,5 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: space.xl, gap: space.lg },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
   groupHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  warning: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });
