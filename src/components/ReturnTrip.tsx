@@ -89,3 +89,92 @@ export function ReturnTrip({ trip }: { trip: Trip }) {
     </View>
   );
 }
+
+/** Mark the trip done and record what you packed but never used. */
+function FinishTrip({ trip }: { trip: Trip }) {
+  const c = useColors();
+  const { state, finishTrip } = useStore();
+  const [open, setOpen] = useState(false);
+  const [unused, setUnused] = useState<string[]>(trip.unused ?? []);
+  const entries = buildChecklist(trip, state.bundles);
+
+  if (!open) {
+    return (
+      <Button title="Finish trip" icon="flag-outline" onPress={() => setOpen(true)} />
+    );
+  }
+
+  return (
+    <Animated.View entering={FadeIn.duration(200)}>
+      <Card style={{ gap: space.md }}>
+        <T variant="section" style={{ fontSize: 18, lineHeight: 23 }}>
+          Anything you didn’t use?
+        </T>
+        <T variant="caption" tone="muted">
+          Tap what stayed in the bag. After a couple of trips, Insights shows what you could leave at home.
+        </T>
+        <View style={styles.chips}>
+          {entries.map((e) => (
+            <Chip
+              key={e.key}
+              label={e.name}
+              selected={unused.includes(e.key)}
+              onPress={() => setUnused((u) => (u.includes(e.key) ? u.filter((k) => k !== e.key) : [...u, e.key]))}
+            />
+          ))}
+        </View>
+        <View style={styles.actions}>
+          <View style={{ flex: 1 }}>
+            <Button title="Cancel" variant="secondary" compact onPress={() => setOpen(false)} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              title={unused.length ? `Finish · ${unused.length} unused` : 'Finish trip'}
+              compact
+              onPress={() => {
+                haptics.success();
+                finishTrip(trip.id, unused);
+              }}
+            />
+          </View>
+        </View>
+        <View style={styles.hint}>
+          <Ionicons name="bulb-outline" size={14} color={c.muted} />
+          <T variant="caption" tone="muted" style={{ flex: 1 }}>
+            Forgot something on this trip? Log it below so it’s packed next time.
+          </T>
+        </View>
+      </Card>
+    </Animated.View>
+  );
+}
+
+/** Shown once a trip is finished. */
+export function FinishedBanner({ trip }: { trip: Trip }) {
+  const c = useColors();
+  const { reopenTrip } = useStore();
+  return (
+    <Card style={[styles.banner, { backgroundColor: c.accentSoft, borderColor: c.accentSoft }]}>
+      <Ionicons name="home" size={20} color={c.accentInk} />
+      <View style={{ flex: 1 }}>
+        <T variant="heading" tone="accent">
+          Welcome home
+        </T>
+        <T variant="caption" tone="muted">
+          Finished {formatDay(trip.finishedOn!)}
+          {trip.unused?.length ? ` · ${trip.unused.length} items unused` : ''}
+        </T>
+      </View>
+      <Button title="Reopen" variant="secondary" compact onPress={() => reopenTrip(trip.id)} />
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
+  groupHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  actions: { flexDirection: 'row', gap: space.md },
+  hint: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+});
