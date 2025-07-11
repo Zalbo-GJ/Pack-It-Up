@@ -20,6 +20,7 @@ import {
 import { confirmDestructive } from '@/lib/confirm';
 import { goBack } from '@/lib/navigation';
 import { haptics } from '@/lib/haptics';
+import { parseQuickAdd } from '@/lib/quickadd';
 import { useStore } from '@/lib/store';
 import { font, radius, space, type, useColors } from '@/lib/theme';
 import type { Item } from '@/lib/types';
@@ -39,7 +40,7 @@ function quantityLabel(perDays: number | null) {
 export default function BundleScreen() {
   const c = useColors();
   const { id, isNew } = useLocalSearchParams<{ id: string; isNew?: string }>();
-  const { state, updateBundle, deleteBundle, addItem, updateItem, removeItem } = useStore();
+  const { state, updateBundle, deleteBundle, addItems, updateItem, removeItem } = useStore();
   const bundle = state.bundles.find((b) => b.id === id);
   const [draft, setDraft] = useState('');
 
@@ -55,9 +56,11 @@ export default function BundleScreen() {
   // Return passes the field's own text: with fast typing, `draft` state can
   // lag a keystroke behind and the item would be lost or merged.
   const submitItem = (text: string = draft) => {
-    if (!text.trim()) return;
+    // "socks, hat and gloves" adds three items.
+    const names = parseQuickAdd(text);
+    if (names.length === 0) return;
     haptics.select();
-    addItem(bundle.id, text);
+    addItems(bundle.id, names);
     setDraft('');
   };
 
@@ -184,7 +187,7 @@ export default function BundleScreen() {
               submitBehavior="submit"
               blurOnSubmit={false}
               returnKeyType="done"
-              placeholder="Add an item…"
+              placeholder="Add items — e.g. socks, hat and gloves"
               placeholderTextColor={c.faint}
               selectionColor={c.primary}
               style={[type.body, styles.itemName, { color: c.text }]}
