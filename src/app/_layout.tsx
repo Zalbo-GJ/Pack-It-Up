@@ -59,6 +59,8 @@ function AppStack() {
         <Stack.Screen name="trip/[id]" />
         <Stack.Screen name="trip/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="bundle/[id]" />
+        <Stack.Screen name="library" />
+        <Stack.Screen name="calendar" />
       </Stack>
     </>
   );
