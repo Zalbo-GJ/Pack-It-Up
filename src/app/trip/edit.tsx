@@ -23,6 +23,7 @@ import { itemKey } from '@/lib/checklist';
 import { addDays, countdownLabel, formatDay, tripLength, today } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { newId } from '@/lib/id';
+import { parseQuickAdd } from '@/lib/quickadd';
 import { goBack } from '@/lib/navigation';
 import { notificationsSupported } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
@@ -42,15 +43,16 @@ const toggle = <V,>(list: V[], value: V) =>
 
 export default function EditTripScreen() {
   const c = useColors();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // `name`, `start` and `end` prefill a new trip (from calendar import).
+  const { id, name: presetName, start, end } = useLocalSearchParams<{ id?: string; name?: string; start?: string; end?: string }>();
   const { state, saveTrip } = useStore();
   const existing = state.trips.find((t) => t.id === id);
 
-  const [name, setName] = useState(existing?.name ?? '');
+  const [name, setName] = useState(existing?.name ?? presetName ?? '');
   const [tripType, setTripType] = useState<TripType | undefined>(existing?.type);
   const [destination, setDestination] = useState<Destination | undefined>(existing?.destination);
-  const [startDate, setStartDate] = useState(existing?.startDate ?? addDays(today(), 7));
-  const [endDate, setEndDate] = useState(existing?.endDate ?? addDays(today(), 10));
+  const [startDate, setStartDate] = useState(existing?.startDate ?? start ?? addDays(today(), 7));
+  const [endDate, setEndDate] = useState(existing?.endDate ?? end ?? start ?? addDays(today(), 10));
   const [bundleIds, setBundleIds] = useState<string[]>(existing?.bundleIds ?? []);
   const [extras, setExtras] = useState<string[]>(existing?.extras?.map((i) => i.name) ?? []);
   const [extraDraft, setExtraDraft] = useState('');
@@ -78,9 +80,8 @@ export default function EditTripScreen() {
   };
 
   const addExtra = (text: string) => {
-    const name = text.trim();
-    if (!name) return;
-    setExtras((list) => (list.some((e) => itemKey(e) === itemKey(name)) ? list : [...list, name]));
+    const names = parseQuickAdd(text);
+    setExtras((list) => [...list, ...names.filter((n) => !list.some((e) => itemKey(e) === itemKey(n)))]);
   };
   const removeExtra = (name: string) => setExtras((list) => list.filter((e) => e !== name));
 
