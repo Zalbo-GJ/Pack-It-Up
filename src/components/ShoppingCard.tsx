@@ -5,6 +5,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 
 import { Card, CheckBox, SectionHeader, T } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
+import { parseQuickAdd } from '@/lib/quickadd';
 import { useStore } from '@/lib/store';
 import { radius, space, type, useColors } from '@/lib/theme';
 
@@ -70,7 +71,7 @@ export function ShoppingCard() {
           value={draft}
           onChangeText={setDraft}
           onSubmitEditing={(e) => {
-            addShopping(e.nativeEvent.text, null);
+            parseQuickAdd(e.nativeEvent.text).forEach((n) => addShopping(n, null));
             setDraft('');
           }}
           submitBehavior="submit"
