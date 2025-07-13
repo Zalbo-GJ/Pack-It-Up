@@ -121,3 +121,10 @@ export function TripDocsCard({ trip }: { trip: Trip }) {
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  input: { borderRadius: radius.md, paddingHorizontal: space.md },
+  actions: { flexDirection: 'row', gap: space.md },
+});
