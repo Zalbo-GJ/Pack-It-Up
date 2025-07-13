@@ -13,6 +13,7 @@ const ICONS: Record<string, [IconName, IconName]> = {
   index: ['home', 'home-outline'],
   bundles: ['cube', 'cube-outline'],
   daily: ['sunny', 'sunny-outline'],
+  you: ['person', 'person-outline'],
 };
 
 /** Quiet bottom bar; the active tab is drawn in ink with a small terracotta dot. */
