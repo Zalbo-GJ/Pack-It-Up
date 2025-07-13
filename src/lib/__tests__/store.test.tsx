@@ -192,6 +192,81 @@ describe('store', () => {
     expect(result.current.state.bundles).toEqual([]);
   });
 
+  it('repacks for home, finishes and reopens a trip', async () => {
+    const { result } = await setup();
+    let tripId = '';
+    await act(async () => {
+      tripId = await result.current.saveTrip({
+        name: 'Rome', startDate: '2026-10-15', endDate: '2026-10-20', bundleIds: [], reminderDays: [],
+      });
+    });
+    const t = () => result.current.state.trips[0];
+    await act(() => result.current.toggleReturnPacked(tripId, 'charger'));
+    expect(t().returnPacked).toEqual({ charger: true });
+    await act(() => result.current.finishTrip(tripId, ['jacket']));
+    expect(t()).toMatchObject({ finishedOn: '2026-10-19', unused: ['jacket'] });
+    await act(() => result.current.reopenTrip(tripId));
+    expect(t().finishedOn).toBeUndefined();
+  });
+
+  it('keeps travel documents and the passport date', async () => {
+    const { result } = await setup();
+    let tripId = '';
+    await act(async () => {
+      tripId = await result.current.saveTrip({
+        name: 'Rome', startDate: '2026-11-15', endDate: '2026-11-20', bundleIds: [], reminderDays: [],
+      });
+    });
+    await act(() => result.current.addTripDoc(tripId, 'Flight', 'TP 1234'));
+    await act(() => result.current.addTripDoc(tripId, '  ', '  '));
+    expect(result.current.state.trips[0].docs?.map((d) => [d.label, d.value])).toEqual([['Flight', 'TP 1234']]);
+    await act(() => result.current.removeTripDoc(tripId, result.current.state.trips[0].docs![0].id));
+    expect(result.current.state.trips[0].docs).toEqual([]);
+
+    await act(() => result.current.setPassportExpiry('2027-03-01'));
+    expect(result.current.state.profile.passportExpiry).toBe('2027-03-01');
+  });
+
+  it('quick-adds several items and library bundles', async () => {
+    const { result } = await setup();
+    const hygiene = result.current.state.bundles[0];
+    await act(() => result.current.addItems(hygiene.id, ['Floss', 'Mouthwash', 'Lip balm']));
+    const names = result.current.state.bundles[0].items.map((i) => i.name);
+    expect(names.filter((n) => n === 'Floss')).toHaveLength(1);
+    expect(names).toEqual(expect.arrayContaining(['Mouthwash', 'Lip balm']));
+
+    let added = { name: '' };
+    await act(() => {
+      added = result.current.addLibraryBundle({ name: 'Gym Bag', emoji: '🏋️', description: '', items: ['Towel', ['Shoes', { lastMinute: true }]] });
+    });
+    expect(added.name).toBe('Gym Bag');
+    expect(result.current.state.bundles.at(-1)?.items.map((i) => [i.name, i.lastMinute])).toEqual([
+      ['Towel', false],
+      ['Shoes', true],
+    ]);
+  });
+
+  it('imports a backup and reschedules its future reminders', async () => {
+    const { result } = await setup();
+    const backup = {
+      ...result.current.state,
+      bundles: [],
+      trips: [
+        { id: 'x', name: 'Future', startDate: '2026-11-20', endDate: '2026-11-22', bundleIds: [], reminderDays: [1], packed: {}, notificationIds: ['old'] },
+        { id: 'y', name: 'Past', startDate: '2026-09-01', endDate: '2026-09-02', bundleIds: [], reminderDays: [1], packed: {}, notificationIds: ['old2'] },
+      ],
+    };
+    await act(async () => {
+      await result.current.importState(backup);
+    });
+    const [future, past] = result.current.state.trips;
+    expect(future.notificationIds).toHaveLength(1);
+    expect(future.notificationIds[0]).toMatch(/^notif-/);
+    expect(past.notificationIds).toEqual([]);
+    expect(result.current.state.bundles).toEqual([]);
+    expect(result.current.state.profile).toEqual({ passportExpiry: null });
+  });
+
   it('persists to storage and loads it back', async () => {
     const first = await setup();
     await act(() => {
