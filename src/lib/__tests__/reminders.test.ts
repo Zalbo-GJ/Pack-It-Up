@@ -18,6 +18,7 @@ const state = (trips: Trip[], dailyEnabled = false): AppState => ({
   trips,
   forgotten: [],
   shopping: [],
+  profile: { passportExpiry: null },
   daily: {
     enabled: dailyEnabled,
     hour: 7,
@@ -60,6 +61,11 @@ describe('upcomingReminders', () => {
   it('includes the next daily check, rolling to tomorrow once today’s time has passed', () => {
     const [daily] = upcomingReminders(state([], true));
     expect(daily).toMatchObject({ kind: 'daily', at: new Date(2026, 9, 20, 7, 30) });
+  });
+
+  it('skips trips already marked finished', () => {
+    const list = upcomingReminders(state([trip({ id: 'done', reminderDays: [1], finishedOn: '2026-10-19' })]));
+    expect(list).toEqual([]);
   });
 
   it('ignores trips that have ended and respects the limit', () => {
