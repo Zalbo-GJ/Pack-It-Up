@@ -54,4 +54,20 @@ describe('return trip', () => {
 
 describe('passportWarning', () => {
   const t = { startDate: '2026-11-01', endDate: '2026-11-10' };
+  it('warns when it expires before the trip or within six months after', () => {
+    expect(passportWarning('2026-10-30', t)?.level).toBe('expired');
+    expect(passportWarning('2027-02-01', t)).toMatchObject({ level: 'soon' });
+    expect(passportWarning('2027-12-01', t)).toBeNull();
+    expect(passportWarning(null, t)).toBeNull();
+  });
+});
+
+describe('calendar import', () => {
+  const ev = (title: string, start: string, end: string, allDay = false): CalendarEvent => ({
+    id: title,
+    title,
+    start: new Date(start),
+    end: new Date(end),
+    allDay,
+  });
 });
