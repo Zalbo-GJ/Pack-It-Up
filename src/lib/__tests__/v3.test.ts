@@ -26,4 +26,12 @@ describe('parseQuickAdd', () => {
     expect(parseQuickAdd('Phone charger & my passport + some snacks.')).toEqual(['Phone charger', 'Passport', 'Snacks']);
     expect(parseQuickAdd('socks\nSocks\n  ')).toEqual(['Socks']);
   });
+
+  it('keeps single items with "and" inside a word intact', () => {
+    expect(parseQuickAdd('Sandals')).toEqual(['Sandals']);
+    expect(parseQuickAdd('Hand cream')).toEqual(['Hand cream']);
+  });
+});
+
+describe('return trip', () => {
 });
