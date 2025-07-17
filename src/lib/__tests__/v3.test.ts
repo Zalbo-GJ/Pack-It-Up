@@ -41,4 +41,17 @@ describe('return trip', () => {
     expect(canGoHome(t, '2026-11-02')).toBe(true);
     expect(canGoHome({ ...t, finishedOn: '2026-10-29' }, '2026-11-02')).toBe(false);
   });
+
+  it('puts easy-to-forget things first', () => {
+    const { bundles } = seedState();
+    const t = trip({ bundleIds: bundles.slice(0, 4).map((b) => b.id) });
+    const { easy, rest } = returnChecklist(t, bundles);
+    const easyNames = easy.map((e) => e.name);
+    expect(easyNames).toEqual(expect.arrayContaining(['Toothbrush', 'Phone charger', 'Travel adapter', 'Shampoo']));
+    expect(rest.map((e) => e.name)).toContain('Socks');
+  });
+});
+
+describe('passportWarning', () => {
+  const t = { startDate: '2026-11-01', endDate: '2026-11-10' };
 });
