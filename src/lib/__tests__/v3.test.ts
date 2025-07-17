@@ -34,4 +34,11 @@ describe('parseQuickAdd', () => {
 });
 
 describe('return trip', () => {
+  it('knows when a trip is underway and when it can be repacked', () => {
+    const t = trip();
+    expect(isUnderway(t, '2026-10-25')).toBe(false);
+    expect(isUnderway(t, '2026-10-27')).toBe(true);
+    expect(canGoHome(t, '2026-11-02')).toBe(true);
+    expect(canGoHome({ ...t, finishedOn: '2026-10-29' }, '2026-11-02')).toBe(false);
+  });
 });
