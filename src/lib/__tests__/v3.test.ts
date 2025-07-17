@@ -70,4 +70,11 @@ describe('calendar import', () => {
     end: new Date(end),
     allDay,
   });
+
+  it('names trips from event titles', () => {
+    expect(tripNameFrom('Flight to Lisbon')).toBe('Lisbon');
+    expect(tripNameFrom('Weekend in New York')).toBe('New York');
+    expect(tripNameFrom('Trip: Rome')).toBe('Rome');
+    expect(tripNameFrom('Ski week')).toBe('Ski week');
+  });
 });
