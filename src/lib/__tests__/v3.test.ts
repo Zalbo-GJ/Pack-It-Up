@@ -77,4 +77,21 @@ describe('calendar import', () => {
     expect(tripNameFrom('Trip: Rome')).toBe('Rome');
     expect(tripNameFrom('Ski week')).toBe('Ski week');
   });
+
+  it('finds travel events and multi-day all-day events, skipping planned trips', () => {
+    const events = [
+      ev('Flight to Lisbon', '2026-11-02T09:00:00', '2026-11-02T12:00:00'),
+      ev('Dentist', '2026-11-03T09:00:00', '2026-11-03T10:00:00'),
+      ev('Mum visiting', '2026-11-10T00:00:00', '2026-11-13T00:00:00', true),
+      ev('Trip to Paris', '2026-10-26T08:00:00', '2026-10-26T09:00:00'),
+    ];
+    const out = findTripCandidates(events, [trip({ name: 'Paris', startDate: '2026-10-26' })]);
+    expect(out.map((c) => [c.name, c.startDate, c.endDate])).toEqual([
+      ['Lisbon', '2026-11-02', '2026-11-02'],
+      ['Mum visiting', '2026-11-10', '2026-11-12'],
+    ]);
+  });
+});
+
+describe('insights', () => {
 });
