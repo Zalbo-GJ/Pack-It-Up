@@ -94,4 +94,29 @@ describe('calendar import', () => {
 });
 
 describe('insights', () => {
+  it('counts trips and finds things packed but never used', () => {
+    const base = seedState();
+    const hygiene = base.bundles[0];
+    const t1 = trip({ id: 'a', bundleIds: [hygiene.id], endDate: '2026-10-01', startDate: '2026-09-28', finishedOn: '2026-10-01', unused: ['floss', 'face wash'], packed: { floss: true, toothbrush: true } });
+    const t2 = trip({ id: 'b', bundleIds: [hygiene.id], endDate: '2026-10-10', startDate: '2026-10-08', finishedOn: '2026-10-10', unused: ['floss'] });
+    const state: AppState = {
+      ...base,
+      trips: [t1, t2, trip({ id: 'future', startDate: '2026-12-01', endDate: '2026-12-03' })],
+      forgotten: [
+        { id: '1', name: 'Charger', tripName: 'A', loggedOn: '2026-10-01', bundleId: null },
+        { id: '2', name: 'charger', tripName: 'B', loggedOn: '2026-10-10', bundleId: null },
+        { id: '3', name: 'Book', tripName: 'B', loggedOn: '2026-10-10', bundleId: null },
+      ],
+    };
+    const i = computeInsights(state, '2026-10-21');
+    expect(i.tripsTaken).toBe(2);
+    expect(i.daysAway).toBe(7);
+    expect(i.itemsPacked).toBe(2);
+    expect(i.mostForgotten[0]).toEqual({ name: 'Charger', times: 2 });
+    expect(i.neverUsed.map((n) => [n.name, n.unusedOn, n.packedOn])).toEqual([['Floss', 2, 2]]);
+    expect(i.neverUsed[0].bundleIds).toEqual([hygiene.id]);
+  });
+});
+
+describe('backup', () => {
 });
