@@ -130,4 +130,8 @@ describe('backup', () => {
 });
 
 describe('library', () => {
+  it('has unique names and items in every bundle', () => {
+    expect(new Set(LIBRARY.map((b) => b.name)).size).toBe(LIBRARY.length);
+    for (const b of LIBRARY) expect(b.items.length).toBeGreaterThan(3);
+  });
 });
