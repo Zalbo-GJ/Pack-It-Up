@@ -119,4 +119,15 @@ describe('insights', () => {
 });
 
 describe('backup', () => {
+  it('round-trips state and rejects other files', () => {
+    const state = seedState();
+    expect(parseBackup(makeBackup(state)).bundles).toHaveLength(state.bundles.length);
+    expect(() => parseBackup('not json')).toThrow('isn’t a Pack It Up backup');
+    expect(() => parseBackup('{"app":"other","state":{}}')).toThrow('isn’t a Pack It Up backup');
+    expect(() => parseBackup('{"app":"pack-it-up","version":99,"state":{}}')).toThrow('newer version');
+    expect(() => parseBackup('{"app":"pack-it-up","version":1,"state":{}}')).toThrow('looks damaged');
+  });
+});
+
+describe('library', () => {
 });
