@@ -37,6 +37,11 @@ export function formatDay(day: string): string {
   });
 }
 
+/** With the year, for dates that may be far off (e.g. a passport expiry). */
+export function formatFullDay(day: string): string {
+  return parseDay(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 export function formatTime(hour: number, minute: number): string {
   const d = new Date();
   d.setHours(hour, minute, 0, 0);
