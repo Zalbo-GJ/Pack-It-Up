@@ -127,3 +127,30 @@ export function describeWeather(code: number): { label: string; emoji: string } 
   if (code <= 86) return { label: 'Snow', emoji: '❄️' };
   return { label: 'Storms', emoji: '⛈️' };
 }
+
+/** SF Symbol for an Open-Meteo weather code (used by the iOS widget). */
+export function weatherSymbol(code: number): string {
+  if (code === 0) return 'sun.max.fill';
+  if (code <= 2) return 'cloud.sun.fill';
+  if (code === 3) return 'cloud.fill';
+  if (code <= 48) return 'cloud.fog.fill';
+  if (code <= 67 || (code >= 80 && code <= 82)) return 'cloud.rain.fill';
+  if (code <= 86) return 'cloud.snow.fill';
+  return 'cloud.bolt.rain.fill';
+}
+
+export type WeatherSummary = { symbol: string; label: string; hi: number; lo: number; unit: '°C' | '°F' };
+
+/** One line of weather for a whole trip: the first day's sky, the trip's high and low. */
+export function summarizeForecast(forecast: Forecast): WeatherSummary | null {
+  const { days, unit } = forecast;
+  if (days.length === 0) return null;
+  const first = days[0];
+  return {
+    symbol: weatherSymbol(first.code),
+    label: describeWeather(first.code).label,
+    hi: Math.max(...days.map((d) => d.max)),
+    lo: Math.min(...days.map((d) => d.min)),
+    unit,
+  };
+}
