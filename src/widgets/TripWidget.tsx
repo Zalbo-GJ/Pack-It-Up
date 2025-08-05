@@ -1,5 +1,6 @@
 import { Gauge, HStack, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  background,
   containerBackground,
   font,
   foregroundStyle,
@@ -38,6 +39,18 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
   const family = env.widgetFamily ?? 'systemSmall';
   const pct = props.total > 0 ? props.packed / props.total : 0;
   const when = props.days > 1 ? `${props.days} days` : props.days === 1 ? 'Tomorrow' : 'Today';
+  // iOS 17+ paints the widget background via containerBackground and adds
+  // content margins (only reported there). iOS 16 has neither, so fill and
+  // pad the view ourselves.
+  const fill = (url: string) =>
+    env.widgetContentMargins
+      ? [containerBackground(forest, 'widget'), widgetURL(url)]
+      : [
+          padding({ all: 16 }),
+          frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }),
+          background(forest),
+          widgetURL(url),
+        ];
 
   if (family === 'accessoryInline') {
     return <Text>{props.empty ? 'No trips planned' : `${props.name} · ${when}`}</Text>;
@@ -65,7 +78,7 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
 
   if (props.empty) {
     return (
-      <VStack alignment="leading" spacing={6} modifiers={[containerBackground(forest, 'widget'), widgetURL('packitup://trip/edit')]}>
+      <VStack alignment="leading" spacing={6} modifiers={fill('packitup://trip/edit')}>
         <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(sand)]}>PACK IT UP</Text>
         <Spacer />
         <Text modifiers={[font({ size: 17, weight: 'heavy' }), foregroundStyle(cream)]}>Where to next?</Text>
@@ -99,7 +112,7 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
 
   if (family === 'systemSmall') {
     return (
-      <VStack alignment="leading" spacing={6} modifiers={[containerBackground(forest, 'widget'), widgetURL('packitup://')]}>
+      <VStack alignment="leading" spacing={6} modifiers={fill('packitup://')}>
         {header}
         <Spacer />
         {countdown}
@@ -109,7 +122,7 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
   }
 
   return (
-    <HStack spacing={16} modifiers={[containerBackground(forest, 'widget'), widgetURL('packitup://')]}>
+    <HStack spacing={16} modifiers={fill('packitup://')}>
       <VStack alignment="leading" spacing={6} modifiers={[frame({ maxWidth: 10000, alignment: 'leading' })]}>
         {header}
         <Spacer />
