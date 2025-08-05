@@ -4,8 +4,8 @@ import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
 export type DepartureProps = {
   name: string;
-  /** Last-minute items still to pack. */
-  items: string[];
+  /** How many last-minute items are still to pack. Never their names — the Lock Screen is visible to anyone. */
+  left: number;
   packed: number;
   total: number;
 };
@@ -20,7 +20,7 @@ const DepartureActivity = (props: DepartureProps, _env: LiveActivityEnvironment)
   const sand = '#D9C9B2';
   const terracotta = '#C96F4F';
   const cream = '#F8F6EE';
-  const left = props.items.length;
+  const left = props.left;
   const pct = props.total > 0 ? props.packed / props.total : 0;
 
   return {
@@ -34,11 +34,9 @@ const DepartureActivity = (props: DepartureProps, _env: LiveActivityEnvironment)
           </Text>
         </HStack>
         <Text modifiers={[font({ size: 20, weight: 'heavy' }), foregroundStyle(cream), lineLimit(1)]}>{props.name}</Text>
-        {left > 0 && (
-          <Text modifiers={[font({ size: 14 }), foregroundStyle(cream), lineLimit(2)]}>
-            {props.items.join(' · ')}
-          </Text>
-        )}
+        <Text modifiers={[font({ size: 14 }), foregroundStyle(cream)]}>
+          {left === 0 ? 'Everything is packed. Have a great trip!' : `Don’t forget your last-minute ${left === 1 ? 'item' : 'items'}.`}
+        </Text>
         <ProgressView value={pct} modifiers={[tint(terracotta)]} />
       </VStack>
     ),
@@ -49,7 +47,7 @@ const DepartureActivity = (props: DepartureProps, _env: LiveActivityEnvironment)
     expandedTrailing: <Text modifiers={[foregroundStyle(terracotta)]}>{left === 0 ? 'All set' : `${left} to grab`}</Text>,
     expandedBottom: (
       <Text modifiers={[font({ size: 14 }), lineLimit(2)]}>
-        {left === 0 ? 'Everything is packed. Have a great trip!' : props.items.join(' · ')}
+        {left === 0 ? 'Everything is packed. Have a great trip!' : `${left} last-minute ${left === 1 ? 'item' : 'items'} to grab`}
       </Text>
     ),
   };
