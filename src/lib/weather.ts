@@ -1,4 +1,4 @@
-import type { Destination } from './types';
+import type { Destination, TempUnitPref } from './types';
 
 /**
  * Weather via Open-Meteo: free, no API key, no account.
@@ -41,6 +41,11 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
 /** Fahrenheit for the US locale, Celsius everywhere else. */
 export function preferredUnit(locale = Intl.DateTimeFormat().resolvedOptions().locale): '°C' | '°F' {
   return /[-_]US$/i.test(locale) ? '°F' : '°C';
+}
+
+/** The unit to show for a temperature setting. */
+export function unitFor(pref: TempUnitPref): '°C' | '°F' {
+  return pref === 'auto' ? preferredUnit() : pref === 'F' ? '°F' : '°C';
 }
 
 export async function fetchForecast(
@@ -97,7 +102,8 @@ export function weatherSuggestions(forecast: Forecast): WeatherSuggestion[] {
   const hottest = Math.max(...days.map((d) => toC(d.max, unit)));
   const wetDays = days.filter((d) => d.rain >= 50).length;
   const maxUv = Math.max(...days.map((d) => d.uv));
-  const snowy = days.some((d) => d.code >= 71 && d.code <= 86);
+  // 71–77 snow, 85–86 snow showers; 80–82 in between are rain showers.
+  const snowy = days.some((d) => (d.code >= 71 && d.code <= 77) || d.code === 85 || d.code === 86);
 
   const out: WeatherSuggestion[] = [];
   if (wetDays > 0) {
