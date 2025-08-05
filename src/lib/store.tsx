@@ -9,6 +9,7 @@ import {
   scheduleDailyReminder,
   scheduleTripReminders,
 } from './notifications';
+import type { LibraryBundle } from './library';
 import { seedState } from './seed';
 import type { AppState, Bundle, DailySettings, Item, Trip } from './types';
 
@@ -22,6 +23,7 @@ function migrate(saved: Partial<AppState>): AppState {
     ...saved,
     forgotten: saved.forgotten ?? [],
     shopping: saved.shopping ?? [],
+    profile: { ...fresh.profile, ...saved.profile },
   } as AppState;
 }
 
@@ -37,6 +39,9 @@ type Store = {
   addItem: (bundleId: string, name: string) => void;
   updateItem: (bundleId: string, itemId: string, patch: Partial<Omit<Item, 'id'>>) => void;
   removeItem: (bundleId: string, itemId: string) => void;
+  /** Adds several items at once (quick-add), skipping ones already in the bundle. */
+  addItems: (bundleId: string, names: string[]) => void;
+  addLibraryBundle: (template: LibraryBundle) => Bundle;
   // Trips
   saveTrip: (trip: Omit<Trip, 'id' | 'packed' | 'notificationIds'> & { id?: string }) => Promise<string>;
   deleteTrip: (id: string) => void;
@@ -54,6 +59,15 @@ type Store = {
   clearBought: () => void;
   /** Adds the item to the shopping list for this trip, or removes it if it's already there. */
   toggleNeedToBuy: (tripId: string, name: string) => void;
+  // Return trip & documents
+  toggleReturnPacked: (tripId: string, key: string) => void;
+  finishTrip: (tripId: string, unusedKeys: string[]) => void;
+  reopenTrip: (tripId: string) => void;
+  addTripDoc: (tripId: string, label: string, value: string) => void;
+  removeTripDoc: (tripId: string, docId: string) => void;
+  setPassportExpiry: (date: string | null) => void;
+  /** Replaces everything with a backup and reschedules its reminders. */
+  importState: (saved: Partial<AppState>) => Promise<void>;
   // Daily
   updateDaily: (patch: Partial<Omit<DailySettings, 'checked' | 'checkedOn' | 'notificationId'>>) => Promise<void>;
   toggleDailyChecked: (key: string) => void;
@@ -124,6 +138,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       removeItem(bundleId, itemId) {
         mapBundle(bundleId, (b) => ({ ...b, items: b.items.filter((i) => i.id !== itemId) }));
       },
+      addItems(bundleId, names) {
+        mapBundle(bundleId, (b) => {
+          const have = new Set(b.items.map((i) => itemKey(i.name)));
+          const fresh = names.filter((n) => n.trim() && !have.has(itemKey(n)));
+          return { ...b, items: [...b.items, ...fresh.map(newItem)] };
+        });
+      },
+      addLibraryBundle(template) {
+        const bundle: Bundle = {
+          id: newId(),
+          name: template.name,
+          emoji: template.emoji,
+          items: template.items.map((it) => {
+            const [name, opts] = typeof it === 'string' ? [it, {}] : it;
+            return { ...newItem(name), ...opts };
+          }),
+        };
+        setState((s) => ({ ...s, bundles: [...s.bundles, bundle] }));
+        return bundle;
+      },
 
       async saveTrip(input) {
         const existing = input.id ? stateRef.current.trips.find((t) => t.id === input.id) : undefined;
@@ -168,6 +202,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
       removeTripExtra(tripId, itemId) {
         mapTrip(tripId, (t) => ({ ...t, extras: (t.extras ?? []).filter((i) => i.id !== itemId) }));
+      },
+
+      toggleReturnPacked(tripId, key) {
+        mapTrip(tripId, (t) => ({ ...t, returnPacked: { ...t.returnPacked, [key]: !t.returnPacked?.[key] } }));
+      },
+      finishTrip(tripId, unusedKeys) {
+        mapTrip(tripId, (t) => ({ ...t, finishedOn: today(), unused: unusedKeys }));
+      },
+      reopenTrip(tripId) {
+        mapTrip(tripId, (t) => ({ ...t, finishedOn: undefined }));
+      },
+      addTripDoc(tripId, label, value) {
+        if (!label.trim() && !value.trim()) return;
+        const doc = { id: newId(), label: label.trim() || 'Note', value: value.trim() };
+        mapTrip(tripId, (t) => ({ ...t, docs: [...(t.docs ?? []), doc] }));
+      },
+      removeTripDoc(tripId, docId) {
+        mapTrip(tripId, (t) => ({ ...t, docs: (t.docs ?? []).filter((d) => d.id !== docId) }));
+      },
+      setPassportExpiry(date) {
+        setState((s) => ({ ...s, profile: { ...s.profile, passportExpiry: date } }));
+      },
+      async importState(saved) {
+        const next = migrate(saved);
+        const current = stateRef.current;
+        // Clear this phone's reminders, then schedule the backup's ones.
+        await Promise.all(current.trips.map((t) => cancelTripReminders(t).catch(() => {})));
+        await scheduleDailyReminder({ ...current.daily, enabled: false }).catch(() => null);
+        const trips = await Promise.all(
+          next.trips.map(async (t) => ({
+            ...t,
+            notificationIds: t.endDate >= today() ? await scheduleTripReminders({ ...t, notificationIds: [] }).catch(() => []) : [],
+          })),
+        );
+        const notificationId = await scheduleDailyReminder({ ...next.daily, notificationId: null }).catch(() => null);
+        setState({ ...next, trips, daily: { ...next.daily, notificationId } });
       },
 
       logForgotten({ name, tripName, bundleId }) {
