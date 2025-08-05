@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import type { ReactNode } from 'react';
+import { Appearance } from 'react-native';
 
 import { StoreProvider, useStore } from '../store';
 
@@ -264,7 +265,33 @@ describe('store', () => {
     expect(future.notificationIds[0]).toMatch(/^notif-/);
     expect(past.notificationIds).toEqual([]);
     expect(result.current.state.bundles).toEqual([]);
-    expect(result.current.state.profile).toEqual({ passportExpiry: null });
+    // Backups from before the theme setting get the default.
+    expect(result.current.state.profile).toEqual({ passportExpiry: null, appearance: 'system', tempUnit: 'auto' });
+  });
+
+  it('saves the theme choice and applies it app-wide', async () => {
+    const spy = jest.spyOn(Appearance, 'setColorScheme');
+    const { result } = await setup();
+    expect(result.current.state.profile.appearance).toBe('system');
+    await act(() => {
+      result.current.setAppearance('dark');
+    });
+    expect(result.current.state.profile.appearance).toBe('dark');
+    expect(spy).toHaveBeenLastCalledWith('dark');
+    await act(() => {
+      result.current.setAppearance('system');
+    });
+    expect(spy).toHaveBeenLastCalledWith('unspecified');
+    spy.mockRestore();
+  });
+
+  it('saves the temperature unit', async () => {
+    const { result } = await setup();
+    expect(result.current.state.profile.tempUnit).toBe('auto');
+    await act(() => {
+      result.current.setTempUnit('F');
+    });
+    expect(result.current.state.profile.tempUnit).toBe('F');
   });
 
   it('persists to storage and loads it back', async () => {
