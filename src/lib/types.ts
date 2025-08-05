@@ -16,6 +16,8 @@ export type Bundle = {
   items: Item[];
 };
 
+export type TripDoc = { id: string; label: string; value: string };
+
 export type TripType = 'beach' | 'city' | 'business' | 'camping' | 'ski';
 
 /** A place picked from the city search; coordinates drive the forecast. */
@@ -38,6 +40,14 @@ export type Trip = {
   bundleIds: string[];
   /** One-off items for just this trip (smart picks, weather suggestions). */
   extras?: Item[];
+  /** Checklist key -> repacked for the trip home. */
+  returnPacked?: Record<string, boolean>;
+  /** "YYYY-MM-DD" the trip was marked finished. */
+  finishedOn?: string;
+  /** Checklist keys packed but not used, recorded when the trip is finished. */
+  unused?: string[];
+  /** Booking references and notes, e.g. "Flight" → "TP 1234". */
+  docs?: TripDoc[];
   /** Days before the start date to send a reminder (0 = morning of). */
   reminderDays: number[];
   /** Checklist key -> packed. */
@@ -81,4 +91,10 @@ export type AppState = {
   daily: DailySettings;
   forgotten: ForgotEntry[];
   shopping: ShoppingItem[];
+  profile: Profile;
+};
+
+export type Profile = {
+  /** "YYYY-MM-DD", used to warn before trips. */
+  passportExpiry: string | null;
 };
