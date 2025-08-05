@@ -47,4 +47,14 @@ describe('widget data', () => {
       next: ['Toothpaste', 'Tongue scraper', 'Deodorant'],
     });
   });
+
+  it('only builds a departure card on the day of departure', () => {
+    const leavingLater: AppState = { ...base, trips: [trip({ bundleIds: [hygiene.id] })] };
+    expect(departureProps(leavingLater)).toBeNull();
+    const leavingToday: AppState = {
+      ...base,
+      trips: [trip({ startDate: '2026-10-21', bundleIds: [hygiene.id], packed: { toothpaste: true } })],
+    };
+    expect(departureProps(leavingToday)).toEqual({ tripId: 't', name: 'Miami', items: ['Toothbrush'], packed: 1, total: 6 });
+  });
 });
