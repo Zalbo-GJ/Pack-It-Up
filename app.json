@@ -14,8 +14,9 @@
       }
     },
     "android": {
+      "package": "dev.packitup.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#2E3A2F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -31,10 +32,26 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#F8F6EE",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#141915"
+          }
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-notifications",
-        {}
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#C96F4F"
+        }
       ],
       "expo-font",
       "expo-sharing",
@@ -47,6 +64,7 @@
       [
         "expo-widgets",
         {
+          "enableAndroid": true,
           "widgets": [
             {
               "name": "TripWidget",
@@ -61,6 +79,28 @@
                   "accessoryInline"
                 ],
                 "initialLayout": "src/widgets/TripWidget.tsx"
+              },
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "src/widgets/TripWidget.android.tsx"
+              }
+            },
+            {
+              "name": "TripStrip",
+              "displayName": "Trip countdown (slim)",
+              "description": "One-line countdown, weather and packing progress.",
+              "ios": null,
+              "android": {
+                "minWidth": 250,
+                "minHeight": 40,
+                "targetCellWidth": 4,
+                "targetCellHeight": 1,
+                "resizeMode": "horizontal",
+                "initialLayout": "src/widgets/TripStrip.android.tsx"
               }
             }
           ]
@@ -98,6 +138,7 @@
         "projectId": "2b175b93-fb8d-4960-93f4-330441da1a9e"
       }
     },
-    "owner": "zalbo"
+    "owner": "zalbo",
+    "backgroundColor": "#F8F6EE"
   }
 }
