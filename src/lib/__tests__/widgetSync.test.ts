@@ -1,6 +1,6 @@
 import { seedState } from '../seed';
 import type { AppState, Trip } from '../types';
-import { departureProps, widgetProps } from '../widgetSync';
+import { departureProps, shortRange, widgetProps } from '../widgetSync';
 
 const trip = (overrides: Partial<Trip>): Trip => ({
   id: 't',
@@ -30,7 +30,7 @@ describe('widget data', () => {
     expect(widgetProps(finished)).toMatchObject({ empty: true });
   });
 
-  it('shows the soonest trip with countdown, progress and next items', () => {
+  it('shows the soonest trip with countdown and progress, but no item names', () => {
     const state: AppState = {
       ...base,
       trips: [
@@ -41,11 +41,31 @@ describe('widget data', () => {
     expect(widgetProps(state)).toEqual({
       empty: false,
       name: 'Miami',
+      dates: 'Oct 26 – 29',
       days: 5,
       packed: 2,
       total: 6,
-      next: ['Toothpaste', 'Tongue scraper', 'Deodorant'],
+      place: '',
     });
+  });
+
+  it('never puts null in widget props (UserDefaults rejects it)', () => {
+    const hasNull = (v: unknown): boolean =>
+      v === null || (typeof v === 'object' && Object.values(v as object).some(hasNull));
+    expect(hasNull(widgetProps(base))).toBe(false);
+    const state: AppState = { ...base, trips: [trip({ bundleIds: [hygiene.id] })] };
+    expect(hasNull(widgetProps(state, null))).toBe(false);
+    expect(widgetProps(state, { symbol: 'sun.max.fill', label: 'Clear', hi: 30, lo: 22, unit: '°C' }).weather).toEqual({
+      symbol: 'sun.max.fill',
+      label: 'Clear',
+      hi: 30,
+      lo: 22,
+    });
+  });
+
+  it('formats short date ranges', () => {
+    expect(shortRange('2026-10-30', '2026-11-02')).toBe('Oct 30 – Nov 2');
+    expect(shortRange('2026-10-30', '2026-10-30')).toBe('Oct 30');
   });
 
   it('only builds a departure card on the day of departure', () => {
@@ -55,6 +75,6 @@ describe('widget data', () => {
       ...base,
       trips: [trip({ startDate: '2026-10-21', bundleIds: [hygiene.id], packed: { toothpaste: true } })],
     };
-    expect(departureProps(leavingToday)).toEqual({ tripId: 't', name: 'Miami', items: ['Toothbrush'], packed: 1, total: 6 });
+    expect(departureProps(leavingToday)).toEqual({ tripId: 't', name: 'Miami', left: 1, packed: 1, total: 6 });
   });
 });
