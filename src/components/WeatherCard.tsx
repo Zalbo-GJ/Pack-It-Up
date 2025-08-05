@@ -14,6 +14,7 @@ import type { Trip } from '@/lib/types';
 import {
   describeWeather,
   fetchForecast,
+  unitFor,
   FORECAST_DAYS,
   weatherSuggestions,
   type Forecast,
@@ -28,6 +29,7 @@ export function WeatherCard({ trip }: { trip: Trip }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const dest = trip.destination;
+  const unit = unitFor(state.profile.tempUnit);
 
   // Forecasts only reach so far: fetch the part of the trip that's in range.
   const lastForecastDay = addDays(today(), FORECAST_DAYS - 1);
@@ -38,13 +40,13 @@ export function WeatherCard({ trip }: { trip: Trip }) {
   useEffect(() => {
     if (!dest || !inRange) return;
     const controller = new AbortController();
-    fetchForecast(dest, from, to, undefined, controller.signal)
+    fetchForecast(dest, from, to, unit, controller.signal)
       .then((forecast) => setLoad({ status: 'ready', forecast }))
       .catch((e: unknown) => {
         if ((e as Error).name !== 'AbortError') setLoad({ status: 'error' });
       });
     return () => controller.abort();
-  }, [dest, from, to, inRange, attempt]);
+  }, [dest, from, to, unit, inRange, attempt]);
 
   if (trip.endDate < today()) return null;
 
