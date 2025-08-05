@@ -94,7 +94,15 @@ export type AppState = {
   profile: Profile;
 };
 
+/** Light or dark theme, or follow the phone's setting. */
+export type AppearancePref = 'system' | 'light' | 'dark';
+
+/** Forecast temperatures: from the phone's region, or always °C / °F. */
+export type TempUnitPref = 'auto' | 'C' | 'F';
+
 export type Profile = {
   /** "YYYY-MM-DD", used to warn before trips. */
   passportExpiry: string | null;
+  appearance: AppearancePref;
+  tempUnit: TempUnitPref;
 };
