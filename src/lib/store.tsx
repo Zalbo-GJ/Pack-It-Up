@@ -12,6 +12,7 @@ import {
 import type { LibraryBundle } from './library';
 import { seedState } from './seed';
 import type { AppState, Bundle, DailySettings, Item, Trip } from './types';
+import { syncWidgets } from './widgetSync';
 
 const STORAGE_KEY = 'pack-it-up/state/v1';
 
@@ -94,7 +95,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+    if (!ready) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+    syncWidgets(state);
   }, [state, ready]);
 
   const mapBundle = useCallback((id: string, fn: (b: Bundle) => Bundle) => {
