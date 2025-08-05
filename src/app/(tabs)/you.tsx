@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { DateField } from '@/components/pickers';
-import { Card, CardButton, DuskCard, Kicker, ScreenHeader, SectionHeader, T, type IconName } from '@/components/ui';
+import { Card, CardButton, DuskCard, Kicker, ScreenHeader, SectionHeader, Segment, T, type IconName } from '@/components/ui';
 import { backupFileName, makeBackup, parseBackup } from '@/lib/backup';
 import { addDays, formatFullDay, today } from '@/lib/dates';
 import { pickTextFile, shareTextFile } from '@/lib/files';
@@ -13,6 +13,8 @@ import { haptics } from '@/lib/haptics';
 import { computeInsights } from '@/lib/insights';
 import { useStore } from '@/lib/store';
 import { font, radius, space, useColors } from '@/lib/theme';
+import type { AppearancePref, TempUnitPref } from '@/lib/types';
+import { preferredUnit } from '@/lib/weather';
 
 /** Insights, passport, and tools: calendar import, bundle library, backup. */
 export default function YouScreen() {
@@ -38,6 +40,10 @@ export default function YouScreen() {
 
         <SectionHeader title="Passport" />
         <PassportCard />
+
+        <SectionHeader title="Preferences" />
+        <AppearanceCard />
+        <TemperatureCard />
 
         <SectionHeader title="Tools" />
         <Tool
@@ -195,6 +201,81 @@ function PassportCard() {
           <Ionicons name="add" size={20} color={c.faint} />
         </Pressable>
       )}
+    </Card>
+  );
+}
+
+const APPEARANCES: { value: AppearancePref; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
+
+/** Light, dark, or follow the phone. */
+function AppearanceCard() {
+  const c = useColors();
+  const { state, setAppearance } = useStore();
+  const current = APPEARANCES.findIndex((a) => a.value === state.profile.appearance);
+
+  return (
+    <Card style={{ gap: space.md }}>
+      <View style={styles.toolRow}>
+        <View style={[styles.toolIcon, { backgroundColor: c.tertiarySoft }]}>
+          <Ionicons name={c.scheme === 'dark' ? 'moon-outline' : 'sunny-outline'} size={20} color={c.text} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T variant="heading">Theme</T>
+          <T variant="caption" tone="muted">
+            {state.profile.appearance === 'system' ? 'Following your phone’s setting' : `Always ${state.profile.appearance}`}
+          </T>
+        </View>
+      </View>
+      <Segment
+        options={APPEARANCES.map((a) => a.label)}
+        value={Math.max(0, current)}
+        onChange={(i) => {
+          haptics.select();
+          setAppearance(APPEARANCES[i].value);
+        }}
+      />
+    </Card>
+  );
+}
+
+const TEMP_UNITS: { value: TempUnitPref; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'C', label: '°C' },
+  { value: 'F', label: '°F' },
+];
+
+/** Celsius or Fahrenheit for forecasts and widgets, or follow the phone's region. */
+function TemperatureCard() {
+  const c = useColors();
+  const { state, setTempUnit } = useStore();
+  const pref = state.profile.tempUnit;
+  const current = TEMP_UNITS.findIndex((u) => u.value === pref);
+
+  return (
+    <Card style={{ gap: space.md }}>
+      <View style={styles.toolRow}>
+        <View style={[styles.toolIcon, { backgroundColor: c.tertiarySoft }]}>
+          <Ionicons name="thermometer-outline" size={20} color={c.text} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T variant="heading">Temperature</T>
+          <T variant="caption" tone="muted">
+            {pref === 'auto' ? `From your region (${preferredUnit()})` : pref === 'C' ? 'Always Celsius' : 'Always Fahrenheit'}
+          </T>
+        </View>
+      </View>
+      <Segment
+        options={TEMP_UNITS.map((u) => u.label)}
+        value={Math.max(0, current)}
+        onChange={(i) => {
+          haptics.select();
+          setTempUnit(TEMP_UNITS[i].value);
+        }}
+      />
     </Card>
   );
 }
