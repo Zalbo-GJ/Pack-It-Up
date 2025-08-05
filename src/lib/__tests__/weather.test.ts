@@ -1,4 +1,4 @@
-import { describeWeather, preferredUnit, summarizeForecast, weatherSuggestions, weatherSymbol, type DayForecast } from '../weather';
+import { describeWeather, preferredUnit, summarizeForecast, unitFor, weatherSuggestions, weatherSymbol, type DayForecast } from '../weather';
 
 const day = (overrides: Partial<DayForecast>): DayForecast => ({
   date: '2026-10-26',
@@ -23,6 +23,12 @@ describe('weatherSuggestions', () => {
     expect(s[0].reason).toBe('Rain likely on 2 days');
   });
 
+  it('suggests boots for snow but not for rain showers', () => {
+    expect(items([day({ code: 73 })])).toEqual(['Waterproof boots']);
+    expect(items([day({ code: 85 })])).toEqual(['Waterproof boots']);
+    expect(items([day({ code: 81 })])).toEqual([]);
+  });
+
   it('suggests warm things for cold trips and a layer for cool ones', () => {
     expect(items([day({ min: 2 })])).toEqual(['Warm coat', 'Gloves']);
     expect(items([day({ min: 10 })])).toEqual(['Warm layer']);
@@ -44,6 +50,12 @@ describe('helpers', () => {
     expect(preferredUnit('en-US')).toBe('°F');
     expect(preferredUnit('en-GB')).toBe('°C');
     expect(preferredUnit('am-ET')).toBe('°C');
+  });
+
+  it('lets the setting override the region', () => {
+    expect(unitFor('C')).toBe('°C');
+    expect(unitFor('F')).toBe('°F');
+    expect(unitFor('auto')).toBe(preferredUnit());
   });
 
   it('describes weather codes', () => {
