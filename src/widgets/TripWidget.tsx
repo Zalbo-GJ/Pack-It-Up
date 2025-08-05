@@ -1,4 +1,4 @@
-import { Gauge, HStack, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Capsule, Gauge, HStack, Image, ProgressView, RoundedRectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   background,
   containerBackground,
@@ -6,29 +6,41 @@ import {
   foregroundStyle,
   frame,
   gaugeStyle,
+  kerning,
   lineLimit,
+  monospacedDigit,
+  opacity,
   padding,
   tint,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
+import type { SFSymbol } from 'sf-symbols-typescript';
 
 export type TripWidgetProps = {
   /** No upcoming trip: show a prompt instead. */
   empty: boolean;
   name: string;
+  /** e.g. "Oct 26 – 29". */
+  dates: string;
+  /** Destination city, if set. */
+  place: string;
   /** Days until departure; 0 = today. */
   days: number;
   packed: number;
   total: number;
-  /** A few unpacked items to show on the medium widget. */
-  next: string[];
+  /**
+   * Forecast summary when the trip is within forecast range. Left out (never
+   * null) otherwise: props are saved to UserDefaults, which can't hold null.
+   */
+  weather?: { symbol: string; label: string; hi: number; lo: number };
 };
 
 /**
- * Home and Lock Screen widget: next trip countdown and packing progress.
+ * Home and Lock Screen widget: countdown, packing progress and the forecast
+ * for the next trip. Counts only — item names never leave the app.
  * Runs inside the widget extension — only @expo/ui components, no hooks,
- * and nothing from module scope (colors live inside the function).
+ * and nothing from module scope (colors and helpers live in here).
  */
 const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
   'widget';
@@ -38,10 +50,13 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
   const cream = '#F8F6EE';
   const family = env.widgetFamily ?? 'systemSmall';
   const pct = props.total > 0 ? props.packed / props.total : 0;
-  const when = props.days > 1 ? `${props.days} days` : props.days === 1 ? 'Tomorrow' : 'Today';
-  // iOS 17+ paints the widget background via containerBackground and adds
-  // content margins (only reported there). iOS 16 has neither, so fill and
-  // pad the view ourselves.
+  const ready = props.total > 0 && props.packed === props.total;
+  const left = props.total - props.packed;
+  const when = props.days > 1 ? `in ${props.days} days` : props.days === 1 ? 'tomorrow' : 'today';
+  const weather = props.weather;
+
+  // iOS 17+ paints the background via containerBackground and adds content
+  // margins (only reported there). iOS 16 has neither, so fill and pad here.
   const fill = (url: string) =>
     env.widgetContentMargins
       ? [containerBackground(forest, 'widget'), widgetURL(url)]
@@ -52,95 +67,185 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
           widgetURL(url),
         ];
 
+  /** Small caps label with an SF Symbol in front. */
+  const kicker = (symbol: SFSymbol, label: string) => (
+    <HStack spacing={5}>
+      <Image systemName={symbol} size={10} color={ready ? sand : terracotta} />
+      <Text modifiers={[font({ size: 10, weight: 'bold' }), kerning(1.3), foregroundStyle(sand)]}>{label}</Text>
+    </HStack>
+  );
+
+  /** Big countdown: the number in terracotta, a small caption under it. */
+  const countdown = (size: number) => (
+    <VStack alignment="leading" spacing={0}>
+      <Text modifiers={[font({ size, weight: 'heavy', design: 'rounded' }), monospacedDigit(), foregroundStyle(ready ? sand : terracotta)]}>
+        {props.days > 1 ? String(props.days) : props.days === 1 ? 'Tmrw' : 'Today'}
+      </Text>
+      <Text modifiers={[font({ size: 9, weight: 'bold' }), kerning(1.2), foregroundStyle(sand)]}>
+        {props.days > 1 ? 'DAYS TO GO' : 'YOU LEAVE'}
+      </Text>
+    </VStack>
+  );
+
+  /**
+   * Packing progress as a ring with the percentage inside. The label is
+   * layered on top because iOS 16 drops a Gauge's own label on the home screen.
+   */
+  const ring = (
+    <ZStack>
+      <Gauge value={pct} modifiers={[gaugeStyle('circularCapacity'), tint(ready ? sand : terracotta)]} />
+      <Text modifiers={[font({ size: 12, weight: 'heavy', design: 'rounded' }), monospacedDigit(), foregroundStyle(cream)]}>
+        {ready ? '✓' : `${Math.round(pct * 100)}%`}
+      </Text>
+    </ZStack>
+  );
+
+  /** Thin capsule progress bar of a fixed width. */
+  const bar = (width: number) => (
+    <ZStack alignment="leading">
+      <Capsule modifiers={[foregroundStyle(cream), opacity(0.15), frame({ width, height: 5 })]} />
+      {pct > 0 && <Capsule modifiers={[foregroundStyle(ready ? sand : terracotta), frame({ width: Math.max(5, width * pct), height: 5 })]} />}
+    </ZStack>
+  );
+
+  /** Frosted card behind a group of facts on the medium widget. */
+  const card = (content: React.ReactNode) => (
+    <ZStack alignment="leading">
+      <RoundedRectangle cornerRadius={14} modifiers={[foregroundStyle(cream), opacity(0.08)]} />
+      <VStack alignment="leading" spacing={4} modifiers={[padding({ horizontal: 12, vertical: 10 }), frame({ maxWidth: 10000, alignment: 'leading' })]}>
+        {content}
+      </VStack>
+    </ZStack>
+  );
+
+  // ── Lock Screen ──────────────────────────────────────────────────────────
+
+  const temp = weather ? ` · ${weather.hi}°` : '';
+
   if (family === 'accessoryInline') {
-    return <Text>{props.empty ? 'No trips planned' : `${props.name} · ${when}`}</Text>;
+    return <Text>{props.empty ? 'No trips planned' : `✈︎ ${props.name} ${when}${temp}`}</Text>;
   }
 
   if (family === 'accessoryCircular') {
     return (
       <Gauge value={pct} modifiers={[gaugeStyle('circularCapacity'), widgetURL('packitup://')]}>
-        <Text>{props.empty ? '–' : String(props.days)}</Text>
+        <VStack spacing={0}>
+          <Text modifiers={[font({ size: 18, weight: 'heavy', design: 'rounded' })]}>
+            {props.empty ? '–' : ready ? '✓' : String(props.days)}
+          </Text>
+          {!props.empty && !ready && <Text modifiers={[font({ size: 8, weight: 'bold' })]}>DAYS</Text>}
+        </VStack>
       </Gauge>
     );
   }
 
   if (family === 'accessoryRectangular') {
     return (
-      <VStack alignment="leading" spacing={2} modifiers={[widgetURL('packitup://')]}>
-        <Text modifiers={[font({ size: 15, weight: 'bold' }), lineLimit(1)]}>
-          {props.empty ? 'Pack It Up' : props.name}
-        </Text>
-        <Text modifiers={[font({ size: 13 })]}>{props.empty ? 'No trips planned' : when}</Text>
-        {!props.empty && <ProgressView value={pct} />}
-      </VStack>
+      <HStack spacing={8} modifiers={[widgetURL('packitup://')]}>
+        <Image systemName={weather ? (weather.symbol as SFSymbol) : 'suitcase.rolling.fill'} size={20} />
+        <VStack alignment="leading" spacing={2}>
+          <Text modifiers={[font({ size: 15, weight: 'bold' }), lineLimit(1)]}>{props.empty ? 'Pack It Up' : props.name}</Text>
+          <Text modifiers={[font({ size: 12 }), lineLimit(1)]}>
+            {props.empty ? 'No trips planned' : `${ready ? 'Packed' : `${props.packed}/${props.total} packed`} · ${when}${temp}`}
+          </Text>
+          {!props.empty && <ProgressView value={pct} />}
+        </VStack>
+      </HStack>
     );
   }
+
+  // ── Home Screen ──────────────────────────────────────────────────────────
 
   if (props.empty) {
     return (
-      <VStack alignment="leading" spacing={6} modifiers={fill('packitup://trip/edit')}>
-        <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(sand)]}>PACK IT UP</Text>
+      <VStack alignment="leading" spacing={4} modifiers={fill('packitup://trip/edit')}>
+        <HStack>
+          {kicker('sparkles', 'PACK IT UP')}
+          <Spacer />
+          <Image systemName="plus.circle.fill" size={22} color={terracotta} />
+        </HStack>
         <Spacer />
-        <Text modifiers={[font({ size: 17, weight: 'heavy' }), foregroundStyle(cream)]}>Where to next?</Text>
-        <Text modifiers={[font({ size: 12 }), foregroundStyle(sand)]}>Tap to plan a trip</Text>
+        <Text modifiers={[font({ size: 20, weight: 'heavy' }), foregroundStyle(cream)]}>Where to next?</Text>
+        <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle(sand)]}>Tap to plan a trip</Text>
       </VStack>
     );
   }
 
-  const header = (
-    <VStack alignment="leading" spacing={2}>
-      <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(sand)]}>NEXT TRIP</Text>
-      <Text modifiers={[font({ size: 18, weight: 'heavy' }), foregroundStyle(cream), lineLimit(1)]}>{props.name}</Text>
-    </VStack>
-  );
-  const countdown = (
-    <VStack alignment="leading" spacing={0}>
-      <Text modifiers={[font({ size: props.days > 1 ? 34 : 24, weight: 'heavy' }), foregroundStyle(terracotta)]}>
-        {props.days > 1 ? String(props.days) : when}
-      </Text>
-      {props.days > 1 && <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(sand)]}>DAYS TO GO</Text>}
-    </VStack>
-  );
-  const progress = (
-    <VStack alignment="leading" spacing={4}>
-      <ProgressView value={pct} modifiers={[tint(pct === 1 ? sand : terracotta)]} />
-      <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(cream)]}>
-        {pct === 1 ? 'All packed ✓' : `${props.packed} of ${props.total} packed`}
+  const header = (size: number) => (
+    <VStack alignment="leading" spacing={3}>
+      {kicker(ready ? 'checkmark.seal.fill' : 'airplane.departure', ready ? 'READY TO GO' : 'NEXT TRIP')}
+      <Text modifiers={[font({ size, weight: 'heavy' }), foregroundStyle(cream), lineLimit(2)]}>{props.name}</Text>
+      <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(sand), lineLimit(1)]}>
+        {props.place && family !== 'systemSmall' ? `${props.dates} · ${props.place}` : props.dates}
       </Text>
     </VStack>
   );
 
   if (family === 'systemSmall') {
     return (
-      <VStack alignment="leading" spacing={6} modifiers={fill('packitup://')}>
-        {header}
+      <VStack alignment="leading" spacing={0} modifiers={fill('packitup://')}>
+        <HStack alignment="top">
+          {header(17)}
+          <Spacer />
+          {weather && (
+            <VStack spacing={1}>
+              <Image systemName={weather.symbol as SFSymbol} size={16} color={sand} />
+              <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(cream)]}>{`${weather.hi}°`}</Text>
+            </VStack>
+          )}
+        </HStack>
         <Spacer />
-        {countdown}
-        {progress}
+        <HStack alignment="bottom">
+          {countdown(34)}
+          <Spacer />
+          {ring}
+        </HStack>
       </VStack>
     );
   }
 
+  // Medium: trip and countdown on the left; weather and packing cards on the right.
   return (
-    <HStack spacing={16} modifiers={fill('packitup://')}>
-      <VStack alignment="leading" spacing={6} modifiers={[frame({ maxWidth: 10000, alignment: 'leading' })]}>
-        {header}
+    <HStack spacing={12} modifiers={fill('packitup://')}>
+      <VStack alignment="leading" spacing={0} modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
+        {header(20)}
         <Spacer />
-        {countdown}
-        {progress}
+        {countdown(38)}
       </VStack>
-      <VStack alignment="leading" spacing={6} modifiers={[frame({ maxWidth: 10000, alignment: 'topLeading' }), padding({ top: 2 })]}>
-        <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(sand)]}>PACK NEXT</Text>
-        {props.next.length === 0 ? (
-          <Text modifiers={[font({ size: 13 }), foregroundStyle(cream)]}>Nothing left 🎉</Text>
-        ) : (
-          props.next.map((item) => (
-            <Text key={item} modifiers={[font({ size: 13 }), foregroundStyle(cream), lineLimit(1)]}>
-              ○ {item}
-            </Text>
-          ))
+      <VStack spacing={8} modifiers={[frame({ width: 148 })]}>
+        {card(
+          weather ? (
+            <HStack spacing={10}>
+              <Image systemName={weather.symbol as SFSymbol} size={24} color={sand} />
+              <VStack alignment="leading" spacing={1}>
+                <Text modifiers={[font({ size: 15, weight: 'heavy', design: 'rounded' }), foregroundStyle(cream)]}>
+                  {`${weather.hi}° / ${weather.lo}°`}
+                </Text>
+                <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(sand), lineLimit(1)]}>{weather.label}</Text>
+              </VStack>
+            </HStack>
+          ) : (
+            <HStack spacing={10}>
+              <Image systemName="cloud.sun" size={22} color={sand} />
+              <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(sand), lineLimit(2)]}>
+                {props.place ? 'Forecast opens 2 weeks out' : 'Add a destination for weather'}
+              </Text>
+            </HStack>
+          ),
         )}
-        <Spacer />
+        {card(
+          <VStack alignment="leading" spacing={6}>
+            <HStack spacing={3}>
+              <Text modifiers={[font({ size: 15, weight: 'heavy', design: 'rounded' }), monospacedDigit(), foregroundStyle(cream)]}>
+                {String(props.packed)}
+              </Text>
+              <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(sand)]}>
+                {ready ? `/ ${props.total} · all packed` : `/ ${props.total} · ${left} left`}
+              </Text>
+            </HStack>
+            {bar(124)}
+          </VStack>,
+        )}
       </VStack>
     </HStack>
   );
@@ -149,8 +254,9 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
 export default createWidget<TripWidgetProps>('TripWidget', TripWidget, {
   empty: true,
   name: '',
+  dates: '',
+  place: '',
   days: 0,
   packed: 0,
   total: 0,
-  next: [],
 });
