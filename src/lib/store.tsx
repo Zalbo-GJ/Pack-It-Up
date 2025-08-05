@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Appearance, Platform } from 'react-native';
 
 import { itemKey } from './checklist';
 import { today } from './dates';
@@ -11,7 +12,7 @@ import {
 } from './notifications';
 import type { LibraryBundle } from './library';
 import { seedState } from './seed';
-import type { AppState, Bundle, DailySettings, Item, Trip } from './types';
+import type { AppearancePref, AppState, Bundle, DailySettings, Item, TempUnitPref, Trip } from './types';
 import { syncWidgets } from './widgetSync';
 
 const STORAGE_KEY = 'pack-it-up/state/v1';
@@ -67,6 +68,8 @@ type Store = {
   addTripDoc: (tripId: string, label: string, value: string) => void;
   removeTripDoc: (tripId: string, docId: string) => void;
   setPassportExpiry: (date: string | null) => void;
+  setAppearance: (appearance: AppearancePref) => void;
+  setTempUnit: (tempUnit: TempUnitPref) => void;
   /** Replaces everything with a backup and reschedules its reminders. */
   importState: (saved: Partial<AppState>) => Promise<void>;
   // Daily
@@ -93,6 +96,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {})
       .finally(() => setReady(true));
   }, []);
+
+  // Overrides the phone's light/dark setting app-wide (screens, pickers, status bar).
+  const appearance = state.profile.appearance;
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    Appearance.setColorScheme(appearance === 'system' ? 'unspecified' : appearance);
+  }, [appearance]);
 
   useEffect(() => {
     if (!ready) return;
@@ -223,6 +233,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
       removeTripDoc(tripId, docId) {
         mapTrip(tripId, (t) => ({ ...t, docs: (t.docs ?? []).filter((d) => d.id !== docId) }));
+      },
+      setTempUnit(tempUnit) {
+        setState((s) => ({ ...s, profile: { ...s.profile, tempUnit } }));
+      },
+      setAppearance(appearance) {
+        setState((s) => ({ ...s, profile: { ...s.profile, appearance } }));
       },
       setPassportExpiry(date) {
         setState((s) => ({ ...s, profile: { ...s.profile, passportExpiry: date } }));
