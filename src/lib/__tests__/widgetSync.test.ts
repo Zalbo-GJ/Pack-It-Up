@@ -29,4 +29,22 @@ describe('widget data', () => {
     const finished: AppState = { ...base, trips: [trip({ finishedOn: '2026-10-20', startDate: '2026-10-18', endDate: '2026-10-23' })] };
     expect(widgetProps(finished)).toMatchObject({ empty: true });
   });
+
+  it('shows the soonest trip with countdown, progress and next items', () => {
+    const state: AppState = {
+      ...base,
+      trips: [
+        trip({ id: 'later', name: 'Later', startDate: '2026-12-01', endDate: '2026-12-02' }),
+        trip({ bundleIds: [hygiene.id], packed: { toothbrush: true, floss: true } }),
+      ],
+    };
+    expect(widgetProps(state)).toEqual({
+      empty: false,
+      name: 'Miami',
+      days: 5,
+      packed: 2,
+      total: 6,
+      next: ['Toothpaste', 'Tongue scraper', 'Deodorant'],
+    });
+  });
 });
