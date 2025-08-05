@@ -18,7 +18,7 @@ const state = (trips: Trip[], dailyEnabled = false): AppState => ({
   trips,
   forgotten: [],
   shopping: [],
-  profile: { passportExpiry: null },
+  profile: { passportExpiry: null, appearance: 'system', tempUnit: 'auto' },
   daily: {
     enabled: dailyEnabled,
     hour: 7,
