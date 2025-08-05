@@ -1,4 +1,4 @@
-import { describeWeather, preferredUnit, weatherSuggestions, type DayForecast } from '../weather';
+import { describeWeather, preferredUnit, summarizeForecast, weatherSuggestions, weatherSymbol, type DayForecast } from '../weather';
 
 const day = (overrides: Partial<DayForecast>): DayForecast => ({
   date: '2026-10-26',
@@ -50,5 +50,20 @@ describe('helpers', () => {
     expect(describeWeather(0).label).toBe('Clear');
     expect(describeWeather(63).label).toBe('Rain');
     expect(describeWeather(75).label).toBe('Snow');
+  });
+});
+
+describe('widget weather', () => {
+  it('summarizes a trip as the first day’s sky and the overall high and low', () => {
+    const s = summarizeForecast({ unit: '°C', days: [day({ code: 63, max: 21, min: 14 }), day({ code: 0, max: 25, min: 12 })] });
+    expect(s).toEqual({ symbol: 'cloud.rain.fill', label: 'Rain', hi: 25, lo: 12, unit: '°C' });
+    expect(summarizeForecast({ unit: '°C', days: [] })).toBeNull();
+  });
+
+  it('maps weather codes to SF Symbols', () => {
+    expect(weatherSymbol(0)).toBe('sun.max.fill');
+    expect(weatherSymbol(2)).toBe('cloud.sun.fill');
+    expect(weatherSymbol(75)).toBe('cloud.snow.fill');
+    expect(weatherSymbol(95)).toBe('cloud.bolt.rain.fill');
   });
 });
