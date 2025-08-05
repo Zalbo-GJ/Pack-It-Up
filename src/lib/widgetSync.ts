@@ -2,8 +2,9 @@ import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
 import { buildChecklist } from './checklist';
-import { daysBetween, today } from './dates';
+import { addDays, daysBetween, parseDay, today } from './dates';
 import type { AppState, Trip } from './types';
+import { fetchForecast, FORECAST_DAYS, summarizeForecast, type WeatherSummary } from './weather';
 import type { DepartureProps } from '../widgets/DepartureActivity';
 import type { TripWidgetProps } from '../widgets/TripWidget';
 
@@ -19,18 +20,57 @@ function nextTrip(state: AppState): Trip | undefined {
     .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
 }
 
-export function widgetProps(state: AppState): TripWidgetProps {
+/** "Oct 26 – 29", or "Oct 30 – Nov 2" across months. */
+export function shortRange(start: string, end: string): string {
+  const s = parseDay(start);
+  const e = parseDay(end);
+  const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
+  if (start === end) return `${month(s)} ${s.getDate()}`;
+  return s.getMonth() === e.getMonth()
+    ? `${month(s)} ${s.getDate()} – ${e.getDate()}`
+    : `${month(s)} ${s.getDate()} – ${month(e)} ${e.getDate()}`;
+}
+
+/** Forecasts are cached per place and date range for a few hours. */
+const WEATHER_TTL_MS = 3 * 60 * 60 * 1000;
+const weatherCache = new Map<string, { at: number; summary: WeatherSummary | null }>();
+
+/** Weather for the part of the trip that's within forecast range, or null. */
+export async function tripWeather(trip: Trip | undefined, now = Date.now()): Promise<WeatherSummary | null> {
+  const dest = trip?.destination;
+  if (!trip || !dest) return null;
+  const from = trip.startDate > today() ? trip.startDate : today();
+  const lastDay = addDays(today(), FORECAST_DAYS - 1);
+  const to = trip.endDate < lastDay ? trip.endDate : lastDay;
+  if (from > to) return null;
+  const key = `${dest.latitude},${dest.longitude},${from},${to}`;
+  const cached = weatherCache.get(key);
+  if (cached && now - cached.at < WEATHER_TTL_MS) return cached.summary;
+  try {
+    const summary = summarizeForecast(await fetchForecast(dest, from, to));
+    weatherCache.set(key, { at: now, summary });
+    return summary;
+  } catch {
+    return cached?.summary ?? null;
+  }
+}
+
+export function widgetProps(state: AppState, weather: WeatherSummary | null = null): TripWidgetProps {
   const trip = nextTrip(state);
-  if (!trip) return { empty: true, name: '', days: 0, packed: 0, total: 0, next: [] };
+  if (!trip) return { empty: true, name: '', dates: '', days: 0, packed: 0, total: 0, place: '' };
   const entries = buildChecklist(trip, state.bundles);
-  const remaining = entries.filter((e) => !trip.packed[e.key]);
+  const packed = entries.filter((e) => trip.packed[e.key]).length;
+  // Counts only: item names stay inside the app.
   return {
     empty: false,
     name: trip.name,
+    dates: shortRange(trip.startDate, trip.endDate),
     days: Math.max(0, daysBetween(today(), trip.startDate)),
-    packed: entries.length - remaining.length,
+    packed,
     total: entries.length,
-    next: remaining.slice(0, 3).map((e) => e.name),
+    place: trip.destination?.name ?? '',
+    // Omitted rather than null: widget props are stored in UserDefaults.
+    ...(weather ? { weather: { symbol: weather.symbol, label: weather.label, hi: weather.hi, lo: weather.lo } } : {}),
   };
 }
 
@@ -42,7 +82,7 @@ export function departureProps(state: AppState): (DepartureProps & { tripId: str
   return {
     tripId: trip.id,
     name: trip.name,
-    items: entries.filter((e) => e.lastMinute && !trip.packed[e.key]).map((e) => e.name),
+    left: entries.filter((e) => e.lastMinute && !trip.packed[e.key]).length,
     packed: entries.filter((e) => trip.packed[e.key]).length,
     total: entries.length,
   };
@@ -58,7 +98,7 @@ export async function syncWidgets(state: AppState): Promise<void> {
     const { default: TripWidget } = await import('../widgets/TripWidget');
     const { default: DepartureActivity } = await import('../widgets/DepartureActivity');
 
-    const props = widgetProps(state);
+    const props = widgetProps(state, await tripWeather(nextTrip(state)));
     const json = JSON.stringify(props);
     if (json !== lastWidgetJson) {
       lastWidgetJson = json;
