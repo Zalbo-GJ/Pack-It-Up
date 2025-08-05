@@ -26,7 +26,7 @@ export function upcomingReminders(state: AppState, limit = 3): UpcomingReminder[
   const list: UpcomingReminder[] = [];
 
   for (const trip of state.trips) {
-    if (trip.endDate < today()) continue;
+    if (trip.finishedOn || trip.endDate < today()) continue;
     for (const days of trip.reminderDays) {
       const at = tripReminderTime(trip, days);
       if (at.getTime() <= now) continue;
