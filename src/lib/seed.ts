@@ -57,7 +57,7 @@ export function seedState(): AppState {
     trips: [],
     forgotten: [],
     shopping: [],
-    profile: { passportExpiry: null },
+    profile: { passportExpiry: null, appearance: 'system', tempUnit: 'auto' },
     daily: {
       enabled: false,
       hour: 7,
