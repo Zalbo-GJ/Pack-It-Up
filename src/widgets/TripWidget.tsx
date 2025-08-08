@@ -29,6 +29,8 @@ export type TripWidgetProps = {
   days: number;
   packed: number;
   total: number;
+  /** Where a tap goes: the trip's checklist, or "plan a trip" when there is none. */
+  link: string;
   /**
    * Forecast summary when the trip is within forecast range. Left out (never
    * null) otherwise: props are saved to UserDefaults, which can't hold null.
@@ -128,7 +130,7 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
 
   if (family === 'accessoryCircular') {
     return (
-      <Gauge value={pct} modifiers={[gaugeStyle('circularCapacity'), widgetURL('packitup://')]}>
+      <Gauge value={pct} modifiers={[gaugeStyle('circularCapacity'), widgetURL(props.link)]}>
         <VStack spacing={0}>
           <Text modifiers={[font({ size: 18, weight: 'heavy', design: 'rounded' })]}>
             {props.empty ? '–' : ready ? '✓' : String(props.days)}
@@ -141,7 +143,7 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
 
   if (family === 'accessoryRectangular') {
     return (
-      <HStack spacing={8} modifiers={[widgetURL('packitup://')]}>
+      <HStack spacing={8} modifiers={[widgetURL(props.link)]}>
         <Image systemName={weather ? (weather.symbol as SFSymbol) : 'suitcase.rolling.fill'} size={20} />
         <VStack alignment="leading" spacing={2}>
           <Text modifiers={[font({ size: 15, weight: 'bold' }), lineLimit(1)]}>{props.empty ? 'Pack It Up' : props.name}</Text>
@@ -158,7 +160,7 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
 
   if (props.empty) {
     return (
-      <VStack alignment="leading" spacing={4} modifiers={fill('packitup://trip/edit')}>
+      <VStack alignment="leading" spacing={4} modifiers={fill(props.link)}>
         <HStack>
           {kicker('sparkles', 'PACK IT UP')}
           <Spacer />
@@ -183,7 +185,7 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
 
   if (family === 'systemSmall') {
     return (
-      <VStack alignment="leading" spacing={0} modifiers={fill('packitup://')}>
+      <VStack alignment="leading" spacing={0} modifiers={fill(props.link)}>
         <HStack alignment="top">
           {header(17)}
           <Spacer />
@@ -206,7 +208,7 @@ const TripWidget = (props: TripWidgetProps, env: WidgetEnvironment) => {
 
   // Medium: trip and countdown on the left; weather and packing cards on the right.
   return (
-    <HStack spacing={12} modifiers={fill('packitup://')}>
+    <HStack spacing={12} modifiers={fill(props.link)}>
       <VStack alignment="leading" spacing={0} modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
         {header(20)}
         <Spacer />
@@ -259,4 +261,5 @@ export default createWidget<TripWidgetProps>('TripWidget', TripWidget, {
   days: 0,
   packed: 0,
   total: 0,
+  link: 'packitup://',
 });
