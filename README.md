@@ -27,6 +27,13 @@ Never forget the toothbrush again. Build reusable **bundles** of things you alwa
 - **Travel documents** — flight numbers and booking codes per trip, tap to copy; passport-expiry warnings.
 - **Bundle library** — ready-made bundles (baby, gym, festival, business, ski, first aid, pets, beach).
 - **Backup & restore** — export everything to a file and restore it on another phone.
+- **Widgets** — iOS and Android home screen widgets (Android also has a one-row version) with countdown, forecast and packing progress; tap to open the trip.
+- **Amounts** — pack a set number of an item or scale with the trip, and change it for one trip right on the checklist.
+- **Reminders on any day** — besides the presets, pick your own date and time.
+- **Coming home, honestly** — lists only what you packed on the way out, and what you didn't bring.
+- **Preferences** — light/dark theme and °C/°F, plus About, privacy policy and delete-all-data.
+
+Publishing to the App Store and Google Play: see [STORE.md](STORE.md) and [PRIVACY.md](PRIVACY.md).
 
 ## Run it
 
