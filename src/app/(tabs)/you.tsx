@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -7,6 +8,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { DateField } from '@/components/pickers';
 import { Card, CardButton, DuskCard, Kicker, ScreenHeader, SectionHeader, Segment, T, type IconName } from '@/components/ui';
 import { backupFileName, makeBackup, parseBackup } from '@/lib/backup';
+import { confirmDestructive } from '@/lib/confirm';
 import { addDays, formatFullDay, today } from '@/lib/dates';
 import { pickTextFile, shareTextFile } from '@/lib/files';
 import { haptics } from '@/lib/haptics';
@@ -59,6 +61,9 @@ export default function YouScreen() {
           onPress={() => router.push('/library')}
         />
         <BackupCard />
+
+        <SectionHeader title="About" />
+        <AboutCard />
       </View>
     </ScrollView>
   );
@@ -369,6 +374,68 @@ function BackupCard() {
           {message.text}
         </T>
       )}
+    </Card>
+  );
+}
+
+/** Version, privacy policy, and a way to erase everything. */
+function AboutCard() {
+  const c = useColors();
+  const { resetAll } = useStore();
+  const [erased, setErased] = useState(false);
+  const version = Constants.expoConfig?.version ?? '1.0.0';
+
+  return (
+    <Card style={{ paddingVertical: space.xs }}>
+      <View style={[styles.row, { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.border }]}>
+        <Ionicons name="information-circle-outline" size={20} color={c.muted} />
+        <T variant="body" style={{ flex: 1 }}>
+          Pack It Up
+        </T>
+        <T variant="caption" tone="muted">
+          Version {version}
+        </T>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Privacy policy"
+        onPress={() => router.push('/privacy')}
+        style={[styles.row, { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.border }]}
+      >
+        <Ionicons name="shield-checkmark-outline" size={20} color={c.muted} />
+        <T variant="body" style={{ flex: 1 }}>
+          Privacy policy
+        </T>
+        <Ionicons name="chevron-forward" size={18} color={c.faint} />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Delete all data"
+        onPress={() =>
+          confirmDestructive(
+            'Delete all data?',
+            'Your trips, bundles, checklists and reminders will be erased from this phone. This can’t be undone — export a backup first if you might want them.',
+            async () => {
+              await resetAll();
+              haptics.success();
+              setErased(true);
+            },
+          )
+        }
+        style={styles.row}
+      >
+        <Ionicons name="trash-outline" size={20} color={c.secondaryInk} />
+        <View style={{ flex: 1 }}>
+          <T variant="body" tone="secondary">
+            Delete all data
+          </T>
+          {erased && (
+            <T variant="caption" tone="muted">
+              Done — you’re starting fresh.
+            </T>
+          )}
+        </View>
+      </Pressable>
     </Card>
   );
 }
