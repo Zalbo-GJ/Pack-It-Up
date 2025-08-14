@@ -61,6 +61,7 @@ function AppStack() {
         <Stack.Screen name="bundle/[id]" />
         <Stack.Screen name="library" />
         <Stack.Screen name="calendar" />
+        <Stack.Screen name="privacy" />
       </Stack>
     </>
   );
