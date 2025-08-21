@@ -9,7 +9,7 @@ import { formatDay } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { returnChecklist } from '@/lib/returnTrip';
 import { useStore } from '@/lib/store';
-import { space, useColors } from '@/lib/theme';
+import { radius, space, useColors } from '@/lib/theme';
 import type { Trip } from '@/lib/types';
 
 /**
@@ -19,7 +19,7 @@ import type { Trip } from '@/lib/types';
 export function ReturnTrip({ trip }: { trip: Trip }) {
   const c = useColors();
   const { state, toggleReturnPacked } = useStore();
-  const { easy, rest } = returnChecklist(trip, state.bundles);
+  const { easy, rest, notPacked, tracked } = returnChecklist(trip, state.bundles);
   const all = [...easy, ...rest];
   const packed = trip.returnPacked ?? {};
   const done = all.filter((e) => packed[e.key]).length;
@@ -48,7 +48,9 @@ export function ReturnTrip({ trip }: { trip: Trip }) {
                 {complete ? 'Ready to go home' : `${all.length - done} to repack`}
               </T>
               <T variant="caption" tone="duskMuted">
-                Check the room before you leave — chargers and toiletries first.
+                {tracked
+                  ? 'Only what you packed on the way out. Chargers and toiletries first.'
+                  : 'Check the room before you leave — chargers and toiletries first.'}
               </T>
             </View>
             <Sun morning>
@@ -83,6 +85,37 @@ export function ReturnTrip({ trip }: { trip: Trip }) {
           </T>
           <View>{rows(rest)}</View>
         </Card>
+      )}
+
+      {notPacked.length > 0 && (
+        <Card style={{ gap: space.sm }}>
+          <View style={styles.groupHeader}>
+            <EmojiBadge emoji="🏠" size={44} bg={c.surfaceAlt} />
+            <View style={{ flex: 1 }}>
+              <T variant="section" style={{ fontSize: 18, lineHeight: 23 }}>
+                You didn’t bring these
+              </T>
+              <T variant="caption" tone="muted">
+                Not packed on the way out — no need to look for them.
+              </T>
+            </View>
+          </View>
+          <View style={styles.chips}>
+            {notPacked.map((e) => (
+              <View key={e.key} style={[styles.stayed, { borderColor: c.border }]}>
+                <T variant="caption" tone="muted">
+                  {e.quantity > 1 ? `${e.name} ×${e.quantity}` : e.name}
+                </T>
+              </View>
+            ))}
+          </View>
+        </Card>
+      )}
+
+      {!tracked && all.length > 0 && (
+        <T variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
+          Tick items as you pack on the way out, and next time this list shows only what you brought.
+        </T>
       )}
 
       {!trip.finishedOn && <FinishTrip trip={trip} />}
@@ -177,4 +210,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: space.md },
   hint: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   banner: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stayed: { borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6 },
 });
