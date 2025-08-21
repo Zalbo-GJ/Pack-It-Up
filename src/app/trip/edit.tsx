@@ -5,7 +5,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 're
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { DestinationField } from '@/components/DestinationField';
-import { DateField } from '@/components/pickers';
+import { DateField, TimeField } from '@/components/pickers';
 import {
   Button,
   Card,
@@ -57,6 +57,8 @@ export default function EditTripScreen() {
   const [extras, setExtras] = useState<string[]>(existing?.extras?.map((i) => i.name) ?? []);
   const [extraDraft, setExtraDraft] = useState('');
   const [reminderDays, setReminderDays] = useState<number[]>(existing?.reminderDays ?? [3, 1, 0]);
+  // Reminders on a day you pick, "YYYY-MM-DDTHH:mm".
+  const [customReminders, setCustomReminders] = useState<string[]>(existing?.customReminders ?? []);
   const [saving, setSaving] = useState(false);
 
   const template = templateFor(tripType);
@@ -118,6 +120,7 @@ export default function EditTripScreen() {
       bundleIds,
       extras: extraItems,
       reminderDays,
+      customReminders: [...new Set(customReminders)].sort(),
     });
     if (existing) goBack();
     else router.replace({ pathname: '/trip/[id]', params: { id: tripId } });
@@ -141,8 +144,8 @@ export default function EditTripScreen() {
               </T>
               <T variant="caption" tone="duskMuted">
                 {bundleIds.length} {bundleIds.length === 1 ? 'bundle' : 'bundles'}
-                {extras.length ? ` · ${extras.length} extras` : ''} · {reminderDays.length}{' '}
-                {reminderDays.length === 1 ? 'reminder' : 'reminders'}
+                {extras.length ? ` · ${extras.length} extras` : ''} · {reminderDays.length + customReminders.length}{' '}
+                {reminderDays.length + customReminders.length === 1 ? 'reminder' : 'reminders'}
               </T>
             </View>
             <Sun size={76}>
@@ -249,6 +252,51 @@ export default function EditTripScreen() {
             <Chip key={o.days} label={o.label} selected={reminderDays.includes(o.days)} onPress={() => setReminderDays((d) => toggle(d, o.days))} />
           ))}
         </View>
+        {customReminders.map((at, i) => {
+          const [day, time] = at.split('T');
+          const [hour, minute] = time.split(':').map(Number);
+          const update = (next: string) => setCustomReminders((list) => list.map((v, j) => (j === i ? next : v)));
+          return (
+            <Animated.View key={i} entering={FadeIn.duration(200)}>
+              <Card style={styles.customReminder}>
+                <View style={{ flex: 1 }}>
+                  <DateField label="Remind me on" value={day} minimum={today()} onChange={(d) => update(`${d}T${time}`)} />
+                  <TimeField
+                    label="At"
+                    hour={hour}
+                    minute={minute}
+                    onChange={(h, m) => update(`${day}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`)}
+                  />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove this reminder"
+                  hitSlop={8}
+                  onPress={() => setCustomReminders((list) => list.filter((_, j) => j !== i))}
+                >
+                  <Ionicons name="close" size={20} color={c.faint} />
+                </Pressable>
+              </Card>
+            </Animated.View>
+          );
+        })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add a reminder on a specific day"
+          onPress={() => {
+            haptics.select();
+            // Start from the evening two days before leaving, or tomorrow if that's passed.
+            const twoBefore = addDays(startDate, -2);
+            const day = twoBefore > today() ? twoBefore : addDays(today(), 1);
+            setCustomReminders((list) => [...list, `${day}T18:00`]);
+          }}
+          style={[styles.addReminder, { borderColor: c.border }]}
+        >
+          <Ionicons name="add" size={18} color={c.primaryInk} />
+          <T variant="body" tone="primary">
+            Add a reminder on a specific day
+          </T>
+        </Pressable>
         {!notificationsSupported && (
           <T variant="caption" tone="muted">
             Reminders are delivered on your phone — not in the web preview.
@@ -315,5 +363,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingVertical: 8,
     paddingHorizontal: 13,
+  },
+  customReminder: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.sm },
+  addReminder: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: radius.md,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
   },
 });
