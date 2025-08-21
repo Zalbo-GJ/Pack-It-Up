@@ -40,7 +40,7 @@ type Group = { id: string; title: string; emoji: string; entries: ChecklistEntry
 export default function TripChecklistScreen() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, togglePacked, resetPacked, deleteTrip, toggleNeedToBuy } = useStore();
+  const { state, togglePacked, resetPacked, deleteTrip, toggleNeedToBuy, setTripQuantity } = useStore();
   const trip = state.trips.find((t) => t.id === id);
   const [hidePacked, setHidePacked] = useState(false);
   // Once the trip has started, open on the "coming home" repack list.
@@ -231,7 +231,8 @@ export default function TripChecklistScreen() {
                                         ? `Also in ${e.sources.slice(1).join(', ')}`
                                         : undefined
                                   }
-                                  badge={e.quantity > 1 ? `×${e.quantity}` : undefined}
+                                  quantity={e.quantity}
+                                  onQuantity={(q) => setTripQuantity(trip.id, e.key, q === e.defaultQuantity ? null : q)}
                                   checked={!!trip.packed[e.key]}
                                   onToggle={() => togglePacked(trip.id, e.key)}
                                   last={i === visible.length - 1}
