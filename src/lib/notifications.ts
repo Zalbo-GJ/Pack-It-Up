@@ -1,7 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { tripReminderTime } from './reminders';
+import { daysBetween, toDayString } from './dates';
+import { customReminderTime, tripReminderTime } from './reminders';
 import type { DailySettings, Trip } from './types';
 
 // Local notifications aren't available in the browser preview.
@@ -49,7 +50,8 @@ function reminderText(trip: Trip, daysBefore: number) {
 /** Cancels the trip's old reminders and schedules fresh ones. Returns the new ids. */
 export async function scheduleTripReminders(trip: Trip): Promise<string[]> {
   await cancel(trip.notificationIds);
-  if (!supported || trip.reminderDays.length === 0) return [];
+  const custom = trip.customReminders ?? [];
+  if (!supported || (trip.reminderDays.length === 0 && custom.length === 0)) return [];
   if (!(await ensurePermission())) return [];
 
   const ids: string[] = [];
@@ -64,6 +66,21 @@ export async function scheduleTripReminders(trip: Trip): Promise<string[]> {
         date,
         channelId: 'reminders',
       },
+    });
+    ids.push(id);
+  }
+  for (const at of custom) {
+    const date = customReminderTime(at);
+    if (date.getTime() <= Date.now()) continue;
+    // Word it by how far the reminder is from the trip, like the presets.
+    const daysBefore = daysBetween(toDayString(date), trip.startDate);
+    const text =
+      daysBefore >= 0
+        ? reminderText(trip, daysBefore)
+        : { title: `Pack for home: ${trip.name}`, body: 'Check the “Coming home” list before you leave.' };
+    const id = await Notifications.scheduleNotificationAsync({
+      content: { ...text, data: { url: `/trip/${trip.id}` } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: 'reminders' },
     });
     ids.push(id);
   }
