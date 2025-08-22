@@ -48,6 +48,17 @@ describe('buildChecklist', () => {
     expect(threeDays.find((e) => e.key === 'towel')?.quantity).toBe(2); // ceil(3 / 2)
   });
 
+  it('packs a set amount when the item has one', () => {
+    const shirts = bundle('tops', 'Tops', [item('T-shirt', { count: 3 }), item('Hat', { count: 0 })]);
+    const list = buildChecklist(trip({ bundleIds: ['tops'] }), [shirts]);
+    expect(list.map((e) => e.quantity)).toEqual([3, 1]); // 0 or missing means one
+  });
+
+  it('uses this trip’s own amount over the bundle’s, and remembers the default', () => {
+    const socks = buildChecklist(trip({ bundleIds: ['clothes'], quantities: { socks: 6 } }), bundles)[0];
+    expect(socks).toMatchObject({ quantity: 6, defaultQuantity: 4 });
+  });
+
   it('marks last-minute items and skips blank names and missing bundles', () => {
     const list = buildChecklist(trip({ bundleIds: ['shower', 'beach', 'deleted'] }), bundles);
     expect(list.find((e) => e.key === 'shampoo')?.lastMinute).toBe(true);
