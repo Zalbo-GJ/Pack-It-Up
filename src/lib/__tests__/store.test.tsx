@@ -285,6 +285,20 @@ describe('store', () => {
     spy.mockRestore();
   });
 
+  it('sets and resets how many of an item to pack on one trip', async () => {
+    const { result } = await setup();
+    let tripId = '';
+    await act(async () => {
+      tripId = await result.current.saveTrip({ name: 'Rome', startDate: '2026-11-01', endDate: '2026-11-04', bundleIds: [], reminderDays: [] });
+    });
+    await act(() => result.current.setTripQuantity(tripId, 'socks', 6));
+    expect(result.current.state.trips.find((t) => t.id === tripId)?.quantities).toEqual({ socks: 6 });
+    await act(() => result.current.setTripQuantity(tripId, 'socks', 500));
+    expect(result.current.state.trips.find((t) => t.id === tripId)?.quantities?.socks).toBe(99);
+    await act(() => result.current.setTripQuantity(tripId, 'socks', null));
+    expect(result.current.state.trips.find((t) => t.id === tripId)?.quantities).toEqual({});
+  });
+
   it('saves the temperature unit', async () => {
     const { result } = await setup();
     expect(result.current.state.profile.tempUnit).toBe('auto');
