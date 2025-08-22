@@ -4,7 +4,10 @@ import type { Bundle, Item, Trip } from './types';
 export type ChecklistEntry = {
   key: string;
   name: string;
+  /** How many to pack: this trip's own amount if set, else the bundle's. */
   quantity: number;
+  /** The amount the bundles ask for, before any change for this trip. */
+  defaultQuantity: number;
   lastMinute: boolean;
   /** The first bundle the item comes from — it's listed under that one. */
   bundleId: string;
@@ -38,10 +41,11 @@ export function buildChecklist(trip: Trip, bundles: Bundle[]): ChecklistEntry[] 
     for (const item of bundle.items) {
       const key = itemKey(item.name);
       if (!key) continue;
-      const quantity = item.perDays ? Math.ceil(days / item.perDays) : 1;
+      const quantity = item.perDays ? Math.ceil(days / item.perDays) : Math.max(1, item.count ?? 1);
       const existing = byKey.get(key);
       if (existing) {
         existing.quantity = Math.max(existing.quantity, quantity);
+        existing.defaultQuantity = existing.quantity;
         existing.lastMinute ||= item.lastMinute;
         if (!existing.sources.includes(bundle.name)) existing.sources.push(bundle.name);
       } else {
@@ -49,6 +53,7 @@ export function buildChecklist(trip: Trip, bundles: Bundle[]): ChecklistEntry[] 
           key,
           name: item.name.trim(),
           quantity,
+          defaultQuantity: quantity,
           lastMinute: item.lastMinute,
           bundleId: bundle.id,
           sources: [bundle.name],
@@ -57,8 +62,16 @@ export function buildChecklist(trip: Trip, bundles: Bundle[]): ChecklistEntry[] 
     }
   }
 
-  return [...byKey.values()];
+  const entries = [...byKey.values()];
+  for (const e of entries) {
+    const own = trip.quantities?.[e.key];
+    if (own) e.quantity = own;
+  }
+  return entries;
 }
+
+/** Amounts people can set for one item on a trip. */
+export const MAX_QUANTITY = 99;
 
 export function packedProgress(trip: Trip, bundles: Bundle[]) {
   const entries = buildChecklist(trip, bundles);
