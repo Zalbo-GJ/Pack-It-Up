@@ -50,6 +50,26 @@ describe('return trip', () => {
     expect(easyNames).toEqual(expect.arrayContaining(['Toothbrush', 'Phone charger', 'Travel adapter', 'Shampoo']));
     expect(rest.map((e) => e.name)).toContain('Socks');
   });
+
+  it('lists only what was packed on the way out, and what stayed home', () => {
+    const { bundles } = seedState();
+    const hygiene = bundles[0];
+    const [first, second, ...others] = hygiene.items.map((i) => i.name.toLowerCase());
+    const t = trip({ bundleIds: [hygiene.id], packed: { [first]: true, [second]: true } });
+    const { easy, rest, notPacked, tracked } = returnChecklist(t, bundles);
+    expect(tracked).toBe(true);
+    expect([...easy, ...rest].map((e) => e.key).sort()).toEqual([first, second].sort());
+    expect(notPacked.map((e) => e.key)).toEqual(others);
+  });
+
+  it('lists everything when nothing was ticked on the way out', () => {
+    const { bundles } = seedState();
+    const t = trip({ bundleIds: [bundles[0].id] });
+    const { easy, rest, notPacked, tracked } = returnChecklist(t, bundles);
+    expect(tracked).toBe(false);
+    expect(easy.length + rest.length).toBe(bundles[0].items.length);
+    expect(notPacked).toEqual([]);
+  });
 });
 
 describe('passportWarning', () => {
