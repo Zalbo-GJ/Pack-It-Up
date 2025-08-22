@@ -463,6 +463,8 @@ export function CheckRow({
   last,
   buying,
   onBuy,
+  quantity,
+  onQuantity,
 }: {
   label: string;
   detail?: string;
@@ -473,8 +475,17 @@ export function CheckRow({
   /** Whether the item is on the shopping list; shows a cart toggle when onBuy is set. */
   buying?: boolean;
   onBuy?: () => void;
+  /** How many to pack. With onQuantity, tapping the amount opens a − / + stepper. */
+  quantity?: number;
+  onQuantity?: (quantity: number) => void;
 }) {
   const c = useColors();
+  const [editing, setEditing] = useState(false);
+  const amount = quantity ?? 1;
+  const step = (delta: number) => {
+    haptics.select();
+    onQuantity?.(Math.max(1, amount + delta));
+  };
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -497,7 +508,36 @@ export function CheckRow({
         </T>
         {detail ? <T variant="caption" tone="muted">{detail}</T> : null}
       </View>
-      {badge ? (
+      {onQuantity && editing ? (
+        <View style={[styles.stepper, { backgroundColor: c.surfaceAlt }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Fewer ${label}`} hitSlop={6} onPress={() => step(-1)} style={styles.stepBtn}>
+            <Ionicons name="remove" size={16} color={amount > 1 ? c.text : c.faint} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Done" onPress={() => setEditing(false)}>
+            <T variant="caption" style={{ fontFamily: font.bold, minWidth: 22, textAlign: 'center' }}>
+              {amount}
+            </T>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`More ${label}`} hitSlop={6} onPress={() => step(1)} style={styles.stepBtn}>
+            <Ionicons name="add" size={16} color={c.text} />
+          </Pressable>
+        </View>
+      ) : onQuantity ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Change how many ${label} to pack, now ${amount}`}
+          hitSlop={6}
+          onPress={() => {
+            haptics.select();
+            setEditing(true);
+          }}
+          style={[styles.badge, { borderColor: c.border }]}
+        >
+          <T variant="caption" tone={amount > 1 ? 'primary' : 'faint'} style={{ fontFamily: font.semibold }}>
+            ×{amount}
+          </T>
+        </Pressable>
+      ) : badge ? (
         <View style={[styles.badge, { borderColor: c.border }]}>
           <T variant="caption" tone="primary" style={{ fontFamily: font.semibold }}>
             {badge}
@@ -713,6 +753,8 @@ const styles = StyleSheet.create({
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 15 },
   badge: { borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 2 },
   buy: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.pill, paddingHorizontal: 4, paddingVertical: 2, gap: 2 },
+  stepBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   track: { borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
   sectionRow: {
