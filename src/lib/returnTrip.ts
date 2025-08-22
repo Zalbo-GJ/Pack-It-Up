@@ -18,11 +18,20 @@ export function isEasyToLeave(entry: ChecklistEntry): boolean {
   return entry.lastMinute || EASY_TO_LEAVE.test(entry.name);
 }
 
-/** The repack list for the trip home: easy-to-forget things first. */
+/**
+ * The repack list for the trip home: only what was packed on the way out,
+ * easy-to-forget things first. `notPacked` lists what stayed home, so nobody
+ * hunts for something they never brought. If nothing was ticked on the way
+ * out, there's no record to go on, so everything is listed.
+ */
 export function returnChecklist(trip: Trip, bundles: Bundle[]) {
   const entries = buildChecklist(trip, bundles);
+  const tracked = entries.some((e) => trip.packed[e.key]);
+  const brought = tracked ? entries.filter((e) => trip.packed[e.key]) : entries;
   return {
-    easy: entries.filter(isEasyToLeave),
-    rest: entries.filter((e) => !isEasyToLeave(e)),
+    easy: brought.filter(isEasyToLeave),
+    rest: brought.filter((e) => !isEasyToLeave(e)),
+    notPacked: tracked ? entries.filter((e) => !trip.packed[e.key]) : [],
+    tracked,
   };
 }
