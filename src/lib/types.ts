@@ -1,8 +1,10 @@
 export type Item = {
   id: string;
   name: string;
-  /** Pack one of these for every N days of the trip. null = just one. */
+  /** Pack one of these for every N days of the trip. null = a fixed amount. */
   perDays: number | null;
+  /** The fixed amount to pack when perDays is null. Missing = 1. */
+  count?: number;
   /** Used daily until you leave (toothbrush, charger) — pack at the last minute. */
   lastMinute: boolean;
 };
@@ -50,6 +52,10 @@ export type Trip = {
   docs?: TripDoc[];
   /** Days before the start date to send a reminder (0 = morning of). */
   reminderDays: number[];
+  /** Extra reminders at a chosen local date and time, "YYYY-MM-DDTHH:mm". */
+  customReminders?: string[];
+  /** Checklist key -> amount to pack on this trip, overriding the bundle's. */
+  quantities?: Record<string, number>;
   /** Checklist key -> packed. */
   packed: Record<string, boolean>;
   notificationIds: string[];
