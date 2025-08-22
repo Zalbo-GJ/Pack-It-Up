@@ -12,6 +12,15 @@ export function tripReminderTime(trip: Trip, daysBefore: number): Date {
   return date;
 }
 
+/** When a custom reminder ("YYYY-MM-DDTHH:mm", local time) fires. */
+export function customReminderTime(at: string): Date {
+  const [day, time = '18:00'] = at.split('T');
+  const date = parseDay(day);
+  const [h, m] = time.split(':').map(Number);
+  date.setHours(h || 0, m || 0, 0, 0);
+  return date;
+}
+
 export type UpcomingReminder = {
   key: string;
   at: Date;
@@ -32,6 +41,11 @@ export function upcomingReminders(state: AppState, limit = 3): UpcomingReminder[
       if (at.getTime() <= now) continue;
       const when = days === 0 ? 'leaving today' : days === 1 ? 'day before' : `${days} days before`;
       list.push({ key: `${trip.id}-${days}`, at, title: `${trip.name} · ${when}`, kind: 'trip', tripId: trip.id });
+    }
+    for (const custom of trip.customReminders ?? []) {
+      const at = customReminderTime(custom);
+      if (at.getTime() <= now) continue;
+      list.push({ key: `${trip.id}-${custom}`, at, title: `${trip.name} · your reminder`, kind: 'trip', tripId: trip.id });
     }
   }
 
