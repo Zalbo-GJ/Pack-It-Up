@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Appearance, Platform } from 'react-native';
 
-import { itemKey } from './checklist';
+import { itemKey, MAX_QUANTITY } from './checklist';
 import { today } from './dates';
 import { newId } from './id';
 import {
@@ -48,6 +48,8 @@ type Store = {
   saveTrip: (trip: Omit<Trip, 'id' | 'packed' | 'notificationIds'> & { id?: string }) => Promise<string>;
   deleteTrip: (id: string) => void;
   togglePacked: (tripId: string, key: string) => void;
+  /** Sets how many of an item to pack on this trip; null goes back to the bundle's amount. */
+  setTripQuantity: (tripId: string, key: string, quantity: number | null) => void;
   resetPacked: (tripId: string) => void;
   addTripExtra: (tripId: string, name: string) => void;
   removeTripExtra: (tripId: string, itemId: string) => void;
@@ -72,6 +74,8 @@ type Store = {
   setTempUnit: (tempUnit: TempUnitPref) => void;
   /** Replaces everything with a backup and reschedules its reminders. */
   importState: (saved: Partial<AppState>) => Promise<void>;
+  /** Erases everything on this phone and starts over with the starter bundles. */
+  resetAll: () => Promise<void>;
   // Daily
   updateDaily: (patch: Partial<Omit<DailySettings, 'checked' | 'checkedOn' | 'notificationId'>>) => Promise<void>;
   toggleDailyChecked: (key: string) => void;
@@ -116,6 +120,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const mapTrip = useCallback((id: string, fn: (t: Trip) => Trip) => {
     setState((s) => ({ ...s, trips: s.trips.map((t) => (t.id === id ? fn(t) : t)) }));
+  }, []);
+
+  // Replaces everything (a restored backup, or a fresh start) and reschedules reminders.
+  const replaceAll = useCallback(async (saved: Partial<AppState>) => {
+    const next = migrate(saved);
+    const current = stateRef.current;
+    // Clear this phone's reminders, then schedule the backup's ones.
+    await Promise.all(current.trips.map((t) => cancelTripReminders(t).catch(() => {})));
+    await scheduleDailyReminder({ ...current.daily, enabled: false }).catch(() => null);
+    const trips = await Promise.all(
+      next.trips.map(async (t) => ({
+        ...t,
+        notificationIds: t.endDate >= today() ? await scheduleTripReminders({ ...t, notificationIds: [] }).catch(() => []) : [],
+      })),
+    );
+    const notificationId = await scheduleDailyReminder({ ...next.daily, notificationId: null }).catch(() => null);
+    setState({ ...next, trips, daily: { ...next.daily, notificationId } });
   }, []);
 
   const store = useMemo<Store>(
@@ -199,6 +220,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           shopping: s.shopping.map((i) => (i.tripId === id ? { ...i, tripId: null } : i)),
         }));
       },
+      setTripQuantity(tripId, key, quantity) {
+        mapTrip(tripId, (t) => {
+          const quantities = { ...t.quantities };
+          if (quantity === null) delete quantities[key];
+          else quantities[key] = Math.min(MAX_QUANTITY, Math.max(1, Math.round(quantity)));
+          return { ...t, quantities };
+        });
+      },
       togglePacked(tripId, key) {
         mapTrip(tripId, (t) => ({ ...t, packed: { ...t.packed, [key]: !t.packed[key] } }));
       },
@@ -243,20 +272,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setPassportExpiry(date) {
         setState((s) => ({ ...s, profile: { ...s.profile, passportExpiry: date } }));
       },
-      async importState(saved) {
-        const next = migrate(saved);
-        const current = stateRef.current;
-        // Clear this phone's reminders, then schedule the backup's ones.
-        await Promise.all(current.trips.map((t) => cancelTripReminders(t).catch(() => {})));
-        await scheduleDailyReminder({ ...current.daily, enabled: false }).catch(() => null);
-        const trips = await Promise.all(
-          next.trips.map(async (t) => ({
-            ...t,
-            notificationIds: t.endDate >= today() ? await scheduleTripReminders({ ...t, notificationIds: [] }).catch(() => []) : [],
-          })),
-        );
-        const notificationId = await scheduleDailyReminder({ ...next.daily, notificationId: null }).catch(() => null);
-        setState({ ...next, trips, daily: { ...next.daily, notificationId } });
+      importState: replaceAll,
+      async resetAll() {
+        await replaceAll(seedState());
       },
 
       logForgotten({ name, tripName, bundleId }) {
@@ -317,7 +335,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
       },
     }),
-    [state, ready, mapBundle, mapTrip],
+    [state, ready, mapBundle, mapTrip, replaceAll],
   );
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
