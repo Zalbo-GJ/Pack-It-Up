@@ -1,4 +1,4 @@
-import { tripReminderTime, upcomingReminders } from '../reminders';
+import { customReminderTime, tripReminderTime, upcomingReminders } from '../reminders';
 import type { AppState, Trip } from '../types';
 
 const trip = (overrides: Partial<Trip>): Trip => ({
@@ -38,6 +38,12 @@ describe('tripReminderTime', () => {
   });
 });
 
+describe('customReminderTime', () => {
+  it('fires at the chosen local day and time', () => {
+    expect(customReminderTime('2026-10-24T09:30')).toEqual(new Date(2026, 9, 24, 9, 30));
+  });
+});
+
 describe('upcomingReminders', () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -56,6 +62,15 @@ describe('upcomingReminders', () => {
     );
     expect(list.map((r) => r.key)).toEqual(['miami-7', 'soon-1', 'miami-3', 'miami-1', 'miami-0']);
     expect(list[1].title).toBe('Soon · day before');
+  });
+
+  it('includes reminders on a chosen day, skipping past ones', () => {
+    const list = upcomingReminders(
+      state([trip({ id: 'p', name: 'Paris', customReminders: ['2026-10-18T09:00', '2026-10-22T08:15'] })]),
+      10,
+    );
+    expect(list).toEqual([expect.objectContaining({ key: 'p-2026-10-22T08:15', title: 'Paris · your reminder', tripId: 'p' })]);
+    expect(list[0].at).toEqual(new Date(2026, 9, 22, 8, 15));
   });
 
   it('includes the next daily check, rolling to tomorrow once today’s time has passed', () => {
